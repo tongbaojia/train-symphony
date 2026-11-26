@@ -1,0 +1,2045 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Airplane Symphony</title>
+<style>
+  :root {
+    --ink: #1b2440;
+    --panel-a: #3166dc;
+    --panel-b: #1a358c;
+    --off: #dce8f7;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; }
+  body {
+    background: radial-gradient(ellipse at 50% -10%, #25336a 0%, #0b1024 55%, #05070f 100%);
+    color: #fff;
+    font-family: ui-rounded, "SF Pro Rounded", "Nunito", system-ui, -apple-system, "Segoe UI", sans-serif;
+    display: flex; flex-direction: column; align-items: center;
+    padding: 14px 12px 20px;
+    -webkit-user-select: none; user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+    overscroll-behavior: none;
+  }
+  .wrap { width: 100%; max-width: 1180px; display: flex; flex-direction: column; align-items: center; gap: 18px; }
+
+  /* ---------- TV screen ---------- */
+  /* sized by viewport height too, so the airplane and all buttons fit on one screen */
+  .screen {
+    position: relative;
+    width: min(100%, 900px, max(340px, calc((100vh - 410px) * 1000 / 520 + 28px)));
+    width: min(100%, 900px, max(340px, calc((100dvh - 410px) * 1000 / 520 + 28px)));
+    background: linear-gradient(160deg, #2b3146, #0d1019 60%);
+    border-radius: 18px;
+    padding: 14px;
+    box-shadow: 0 0 0 2px #2d3550, inset 0 1px 0 rgba(255,255,255,.14), 0 24px 50px rgba(0,0,0,.6), 0 0 90px rgba(80,150,255,.2);
+  }
+  .screen svg { display: block; width: 100%; height: auto; border-radius: 8px; background: #2a6fd6; }
+  .screen::after {   /* glass glare */
+    content: ""; position: absolute; inset: 14px; border-radius: 8px; pointer-events: none;
+    background: linear-gradient(115deg, rgba(255,255,255,.12) 0%, rgba(255,255,255,0) 32%);
+    box-shadow: inset 0 0 0 2px rgba(0,0,0,.55), inset 0 0 40px rgba(0,0,0,.35);
+  }
+  .tvbtns { position: absolute; top: 22px; right: 22px; display: flex; gap: 8px; z-index: 2; }
+  .iconbtn {
+    width: 38px; height: 38px; border-radius: 50%; border: 0; padding: 0; cursor: pointer;
+    background: rgba(10,16,36,.55); color: #fff; font-size: 17px; line-height: 1;
+    display: grid; place-items: center;
+    box-shadow: 0 2px 6px rgba(0,0,0,.35), inset 0 0 0 1px rgba(255,255,255,.18);
+    transition: transform .08s;
+  }
+  .iconbtn[hidden] { display: none; }
+  .vehicles { position: absolute; top: 22px; left: 22px; display: flex; gap: 6px; z-index: 2; }
+  .vehicles a { text-decoration: none; font-size: 19px; }
+  .vehicles a[aria-current="page"] { background: #fff; box-shadow: 0 0 0 3px #ffd54f, 0 2px 6px rgba(0,0,0,.35); }
+  .iconbtn.nudge { animation: wiggle .9s ease-in-out; background: #e53935; }
+  .iconbtn:active { transform: scale(.9); }
+  .iconbtn:focus-visible { outline: 3px dashed #fff; outline-offset: 2px; }
+  .iconbtn svg { width: 18px; height: 18px; background: none; border-radius: 0; }
+
+  /* ---------- SVG scene ---------- */
+  .part { stroke: var(--ink); stroke-width: 4; stroke-linejoin: round; fill: var(--off); transition: fill .35s ease; }
+  .shade { fill: url(#shade); stroke: var(--ink); stroke-width: 4; stroke-linejoin: round; pointer-events: none; }
+  .ink  { fill: var(--ink); }
+  .ink2 { fill: #3a4770; stroke: var(--ink); stroke-width: 4; }
+  .gold { fill: url(#gold); stroke: var(--ink); stroke-width: 2.5; }
+  .goldline { stroke: #e7b53c; stroke-width: 3.5; stroke-linecap: round; fill: none; }
+  .red  { fill: #d64545; stroke: var(--ink); stroke-width: 3; }
+  .glass { fill: #9fd3ff; stroke: var(--ink); stroke-width: 4; }
+  .lens { fill: #fff6b0; stroke: var(--ink); stroke-width: 4; }
+  .band { stroke: var(--ink); stroke-width: 3; opacity: .45; }
+  .spoke { stroke: var(--ink); stroke-width: 3.5; stroke-linecap: round; }
+  .rim  { fill: none; stroke: var(--ink); stroke-width: 3; }
+  .tire { fill: none; stroke: #27304d; stroke-width: 6; }
+  .counterweight { fill: var(--ink); opacity: .5; }
+  .rivet { fill: rgba(27,36,64,.42); }
+  .rodOutline { stroke: var(--ink); stroke-width: 15; stroke-linecap: round; }
+  .rod { stroke: var(--off); stroke-width: 8; stroke-linecap: round; transition: stroke .35s ease; }
+  .letter { font: 900 20px "Rockwell", "Roboto Slab", Georgia, serif; fill: #f6cd57; stroke: var(--ink); stroke-width: 3; paint-order: stroke; text-anchor: middle; letter-spacing: 1px; }
+  .plate { font: 900 13px ui-rounded, system-ui, sans-serif; fill: var(--ink); text-anchor: middle; }
+  .puff { stroke: #fff; stroke-width: 3; }   /* a soft white rim keeps coloured exhaust readable over the green fields */
+  .note { font-weight: 900; stroke: var(--ink); stroke-width: 1.5; paint-order: stroke; }
+  .fur { fill: #bdb6cf; stroke: var(--ink); stroke-width: 3.5; }
+  .limb { fill: none; stroke: #8f86a6; stroke-width: 7; stroke-linecap: round; }
+  .star { fill: #fffbe0; animation: twinkle 2.4s ease-in-out infinite alternate; }
+  @keyframes twinkle { from { fill-opacity: 1; } to { fill-opacity: .2; } }
+  #scene:not(.night) #stars, #scene:not(.night) #townLights { display: none; }
+  .tlight { fill: #ffe082; animation: twinkle 1.8s ease-in-out infinite alternate; }
+  .blade { vector-effect: non-scaling-stroke; }   /* the propeller is squashed sideways: keep 4px outlines */
+
+  /* ---------- Console ---------- */
+  .console {
+    width: 100%;
+    background:
+      radial-gradient(circle at 12% 30%, rgba(255,255,255,.08) 0 2px, transparent 3px) 0 0 / 46px 46px,
+      linear-gradient(170deg, var(--panel-a), var(--panel-b));
+    border-radius: 20px;
+    border-bottom: 14px solid #0e1630;
+    box-shadow: 0 24px 50px rgba(0,0,0,.55), inset 0 2px 0 rgba(255,255,255,.2), inset 0 0 0 1px rgba(255,255,255,.06);
+    padding: 18px 26px 24px;
+    transform: perspective(1400px) rotateX(8deg);
+    transform-origin: 50% 100%;
+    position: relative;
+    overflow: hidden;
+  }
+  .console::before, .console::after {
+    content: "♪ ♫ ♪"; position: absolute; font-size: 46px; color: rgba(255,255,255,.07);
+    letter-spacing: 18px; pointer-events: none;
+  }
+  .console::before { top: 8px; right: 30px; transform: rotate(-12deg); }
+  .console::after  { bottom: 4px; left: 36%; transform: rotate(8deg); }
+
+  .title { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; margin-bottom: 14px; }
+  .chip {
+    justify-self: center; background: rgba(255,255,255,.14); border-radius: 999px; padding: 5px 14px;
+    font-weight: 900; font-size: 13px; letter-spacing: .5px; box-shadow: inset 0 0 0 1px rgba(255,255,255,.15);
+  }
+  .card-t {
+    background: #fff; color: #1b2a64; border-radius: 6px; padding: 5px 18px 3px;
+    transform: rotate(-1.5deg); box-shadow: 0 4px 0 rgba(0,0,0,.25);
+  }
+  .card-t small { display: block; font-size: 12px; color: #4a5680; font-weight: 600; }
+  .card-t b { font-size: 28px; line-height: 1.05; font-family: "Rockwell", "Roboto Slab", Georgia, serif; letter-spacing: .5px; }
+
+  .deck { display: grid; grid-template-columns: 1fr auto 1fr; gap: 22px; align-items: center; }
+  .pad { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px 14px; justify-items: center; }
+
+  .btn {
+    --c: #e53935; --c-dark: #9a1f1c;
+    position: relative;
+    width: 100%; max-width: 96px; aspect-ratio: 1 / 1;
+    border: 0; border-radius: 16px; cursor: pointer;
+    background: var(--c);
+    background: linear-gradient(160deg, var(--c-hi) 0%, var(--c) 55%, var(--c-lo) 100%);
+    box-shadow: 0 7px 0 var(--c-dark), 0 10px 14px rgba(0,0,0,.45), inset 0 0 0 3px rgba(0,0,0,.18);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    color: #fff; font: inherit; padding: 0;
+    transition: transform .06s, box-shadow .06s;
+    touch-action: manipulation;
+  }
+  /* ::before dims buttons that are off, ::after is the white flash on each note */
+  .btn::before, .btn::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; }
+  .btn::before { background: rgba(10,18,50,.3); transition: opacity .15s; }
+  .btn::after { background: #fff; opacity: 0; transition: opacity .12s; }
+  .btn[aria-pressed="true"]::before { opacity: 0; }
+  .btn.hit::after { opacity: .3; transition: none; }
+  .btn .spark {
+    position: absolute; bottom: -8px; right: -8px; width: 26px; height: 26px; border-radius: 50%;
+    display: grid; place-items: center; font-size: 14px; pointer-events: none; z-index: 1;
+    background: #ffd54f; box-shadow: 0 2px 0 #b8860b, 0 0 10px rgba(255,213,79,.8);
+    animation: sparkle 1.6s ease-in-out infinite alternate;
+  }
+  @keyframes sparkle { from { transform: scale(.9) rotate(-8deg); } to { transform: scale(1.1) rotate(8deg); } }
+  .btn.special { box-shadow: 0 7px 0 var(--c-dark), 0 10px 14px rgba(0,0,0,.45), inset 0 0 0 3px #ffd54f; }
+  .btn:focus-visible, .big:focus-visible { outline: 3px dashed #fff; outline-offset: 5px; }
+  .btn .ico { font-size: clamp(26px, 3.6vw, 40px); line-height: 1; text-shadow: 0 2px 0 rgba(0,0,0,.3); pointer-events: none; }
+  .btn .lbl { font-size: clamp(9px, 2.4vw, 11px); font-weight: 800; margin-top: 4px; text-shadow: 0 1px 2px rgba(0,0,0,.6); pointer-events: none; text-align: center; line-height: 1.1; padding: 0 3px; }
+  .btn .key { position: absolute; top: 5px; left: 7px; font-size: 10px; font-weight: 800; opacity: .7; pointer-events: none; }
+  .btn .led {
+    position: absolute; top: 7px; right: 8px; width: 9px; height: 9px; border-radius: 50%;
+    background: rgba(0,0,0,.35); box-shadow: inset 0 1px 1px rgba(0,0,0,.4); pointer-events: none; transition: background .15s, box-shadow .15s;
+  }
+  .btn .ring { position: absolute; inset: -5px; border-radius: 21px; border: 3px solid var(--c); opacity: 0; pointer-events: none; }
+  .btn:active, .btn.down { transform: translateY(5px); box-shadow: 0 2px 0 var(--c-dark), 0 4px 6px rgba(0,0,0,.45), inset 0 0 0 3px rgba(0,0,0,.18); }
+  .btn[aria-pressed="true"] {
+    transform: translateY(2px);
+    box-shadow: 0 5px 0 var(--c-dark), 0 0 0 4px #fff, 0 0 28px 6px var(--c), inset 0 0 18px rgba(255,255,255,.55);
+  }
+  .btn[aria-pressed="true"] .led { background: #fff; box-shadow: 0 0 8px 2px #fff; }
+  .btn[aria-pressed="true"]:active, .btn[aria-pressed="true"].down {
+    transform: translateY(5px);
+    box-shadow: 0 2px 0 var(--c-dark), 0 0 0 4px #fff, 0 0 28px 6px var(--c), inset 0 0 18px rgba(255,255,255,.55);
+  }
+  .btn.nudge { animation: wiggle .9s ease-in-out; }
+  .btn.nudge::before { opacity: 0; }
+  @keyframes wiggle {
+    0%, 100% { transform: rotate(0); }
+    20% { transform: rotate(-7deg) scale(1.07); }
+    40% { transform: rotate(6deg) scale(1.07); }
+    60% { transform: rotate(-4deg) scale(1.03); }
+    80% { transform: rotate(3deg); }
+  }
+
+  /* ---------- Middle controls ---------- */
+  .mid { display: flex; flex-direction: column; align-items: center; gap: 12px; min-width: 190px; }
+  .beats { display: flex; gap: 8px; }
+  .beats i { width: 14px; height: 14px; border-radius: 50%; background: rgba(255,255,255,.2); box-shadow: inset 0 1px 2px rgba(0,0,0,.4); transition: background .08s; }
+  .beats i.on { background: #ffe14d; box-shadow: 0 0 10px #ffe14d; }
+  .beats i.on.first { background: #ff6b6b; box-shadow: 0 0 10px #ff6b6b; }
+  .row { display: flex; gap: 10px; }
+  .songs { display: flex; gap: 8px; justify-content: center; }
+  .song {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+    min-width: 56px; min-height: 52px; padding: 4px 6px; border: 0; border-radius: 14px; font: inherit; color: #fff; cursor: pointer;
+    background: rgba(255,255,255,.14); box-shadow: inset 0 0 0 2px rgba(255,255,255,.28); transition: transform .08s;
+  }
+  .song b { font-size: 24px; line-height: 1; pointer-events: none; }
+  .song span { font-size: 10.5px; font-weight: 900; white-space: nowrap; pointer-events: none; }
+  .song:active { transform: scale(.93); }
+  .song:focus-visible { outline: 3px dashed #fff; outline-offset: 3px; }
+  .song[aria-pressed="true"] { background: #fff; color: #1b2a64; box-shadow: 0 0 0 3px #ffd54f, 0 3px 0 rgba(0,0,0,.3); transform: scale(1.06); }
+  .songs-tv { display: none; position: absolute; left: 22px; bottom: 22px; gap: 6px; z-index: 2; }
+  .songs-tv .song { width: 40px; height: 40px; min-width: 0; min-height: 0; padding: 0; border-radius: 50%; background: rgba(10,16,36,.55); }
+  .songs-tv .song b { font-size: 20px; }
+  .songs-tv .song[aria-pressed="true"] { background: #fff; }
+  .song-toast {
+    position: absolute; left: 50%; top: 45%; transform: translate(-50%, -50%) scale(.8); opacity: 0; pointer-events: none; z-index: 3;
+    background: rgba(255,255,255,.95); color: #1b2a64; border-radius: 18px; padding: 10px 20px; display: flex; align-items: center; gap: 10px;
+    font-weight: 900; font-size: 18px; box-shadow: 0 6px 0 rgba(0,0,0,.25); transition: opacity .25s, transform .25s; white-space: nowrap;
+  }
+  .song-toast b { font-size: 34px; }
+  .song-toast.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  .card .songline { margin: -6px 0 12px; font-weight: 800; color: #4a5680; }
+  .tap-overlay.resume .songline { display: none; }
+  .big {
+    border: 0; border-radius: 999px; padding: 10px 16px; font: inherit; font-weight: 900; font-size: 15px; color: #fff; cursor: pointer;
+    box-shadow: 0 5px 0 rgba(0,0,0,.35); transition: transform .06s, box-shadow .06s;
+  }
+  .big:active { transform: translateY(4px); box-shadow: 0 1px 0 rgba(0,0,0,.35); }
+  .all  { background: linear-gradient(#36c46a, #1f9a4c); }
+  .stop { background: linear-gradient(#ff5a5a, #d12d2d); }
+  .tempo { display: flex; align-items: center; gap: 6px; font-size: 20px; }
+  .tempo input { width: 120px; accent-color: #ffe14d; }
+
+  /* ---------- Start overlay ---------- */
+  .tap-overlay {
+    position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; padding: 20px;
+    background: rgba(5,8,20,.72); z-index: 10; cursor: pointer;
+  }
+  .tap-overlay.gone { display: none; }
+  .card {
+    background: #fff; color: #1b2a64; border-radius: 22px; padding: 20px 30px 18px; text-align: center; max-width: 430px;
+    box-shadow: 0 10px 0 rgba(0,0,0,.3);
+  }
+  .card .chug { font-size: 54px; display: inline-block; animation: chug .45s ease-in-out infinite alternate; }
+  @keyframes chug { from { transform: translateY(0) rotate(-2deg); } to { transform: translateY(-5px) rotate(2deg); } }
+  .card h1 { margin: 2px 0 6px; font: 900 30px "Rockwell", "Roboto Slab", Georgia, serif; }
+  .card p { margin: 0 0 14px; font-weight: 700; color: #4a5680; line-height: 1.45; }
+  .card .play {
+    width: 78px; height: 78px; margin: 0 auto 10px; border-radius: 50%; padding-left: 7px;
+    background: linear-gradient(#36c46a, #1f9a4c); color: #fff; font-size: 34px;
+    display: grid; place-items: center; box-shadow: 0 6px 0 #157338; animation: pulse 1.2s ease-in-out infinite;
+  }
+  @keyframes pulse { 50% { transform: scale(1.08); } }
+  .card small { display: block; color: #6a76a0; font-weight: 700; font-size: 12px; }
+  .card .keys { margin-top: 6px; }
+  .tap-overlay.resume p, .tap-overlay.resume .keys { display: none; }
+
+  @media (hover: none) {
+    .card .keys, .btn .key { display: none; }
+  }
+  @media (max-width: 860px) {
+    body { padding: 0 8px 20px; }
+    /* keep the airplane in view while scrolling down to the lower buttons */
+    .screen { position: sticky; top: 0; z-index: 5; width: 100%; padding: 8px; border-radius: 0 0 14px 14px; }
+    .screen::after { inset: 8px; }
+    .tvbtns { top: 14px; right: 14px; }
+    .vehicles { top: 14px; left: 14px; }
+    .deck { grid-template-columns: 1fr; gap: 16px; }
+    .pad { gap: 12px 10px; }
+    .title { display: none; }
+    .mid { order: 1; flex-direction: row; flex-wrap: wrap; justify-content: center; min-width: 0; }
+    .beats { width: 100%; justify-content: center; }
+    .songs { display: none; }
+    .songs-tv { display: flex; left: 14px; bottom: 14px; }
+    .song-toast { font-size: 15px; padding: 8px 14px; }
+    .song-toast b { font-size: 26px; }
+    .console { transform: none; padding: 14px 12px 18px; }
+    .btn .key { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .star, .tlight, .card .chug, .card .play, .btn.nudge, .btn .spark, .iconbtn.nudge { animation: none; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="screen">
+    <nav class="vehicles" aria-label="Choose a vehicle">
+      <a class="iconbtn" href="index.html" aria-label="Train" title="Train">🚂</a>
+      <a class="iconbtn" href="airplane.html" aria-current="page" aria-label="Airplane" title="Airplane">✈️</a>
+      <a class="iconbtn" href="ship.html" aria-label="Cruise ship" title="Cruise ship">🚢</a>
+    </nav>
+    <div class="songs-tv" id="songsTv" role="group" aria-label="Songs"></div>
+    <div class="song-toast" id="songToast" role="status" aria-live="polite"></div>
+    <div class="tvbtns">
+      <button class="iconbtn" id="muteBtn" aria-label="Mute" title="Sound on/off">🔊</button>
+      <button class="iconbtn" id="fsBtn" aria-label="Full screen" title="Full screen">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+      </button>
+    </div>
+    <svg id="scene" viewBox="0 0 1000 520" aria-label="Animated propeller airplane">
+      <defs>
+        <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#2a6fd6"/>
+          <stop offset=".72" stop-color="#8fd0fb"/>
+          <stop offset="1" stop-color="#c4e9ff"/>
+        </linearGradient>
+        <linearGradient id="skyNightG" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#050b2a"/>
+          <stop offset=".65" stop-color="#16266a"/>
+          <stop offset="1" stop-color="#2c3f8c"/>
+        </linearGradient>
+        <linearGradient id="nightFade" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#040a26" stop-opacity="0"/>
+          <stop offset=".45" stop-color="#040a26" stop-opacity=".5"/>
+          <stop offset="1" stop-color="#040a26" stop-opacity=".66"/>
+        </linearGradient>
+        <linearGradient id="haze" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#eef8ff" stop-opacity="0"/>
+          <stop offset="1" stop-color="#eef8ff" stop-opacity=".6"/>
+        </linearGradient>
+        <linearGradient id="shade" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#fff" stop-opacity=".55"/>
+          <stop offset=".2" stop-color="#fff" stop-opacity=".16"/>
+          <stop offset=".5" stop-color="#fff" stop-opacity="0"/>
+          <stop offset="1" stop-color="#000" stop-opacity=".24"/>
+        </linearGradient>
+        <radialGradient id="wheelShade" cx=".38" cy=".32" r=".72">
+          <stop offset="0" stop-color="#fff" stop-opacity=".4"/>
+          <stop offset=".55" stop-color="#fff" stop-opacity="0"/>
+          <stop offset="1" stop-color="#000" stop-opacity=".25"/>
+        </radialGradient>
+        <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#ffe58a"/>
+          <stop offset="1" stop-color="#d39a1d"/>
+        </linearGradient>
+        <radialGradient id="glow">
+          <stop offset="0" stop-color="#fff7c4" stop-opacity=".95"/>
+          <stop offset="1" stop-color="#fff7c4" stop-opacity="0"/>
+        </radialGradient>
+        <radialGradient id="glowRed">
+          <stop offset="0" stop-color="#ff8a80" stop-opacity="1"/>
+          <stop offset=".3" stop-color="#ff5252" stop-opacity=".65"/>
+          <stop offset="1" stop-color="#ff1744" stop-opacity="0"/>
+        </radialGradient>
+        <radialGradient id="glowGreen">
+          <stop offset="0" stop-color="#b9f6ca" stop-opacity="1"/>
+          <stop offset=".3" stop-color="#69f0ae" stop-opacity=".65"/>
+          <stop offset="1" stop-color="#00e676" stop-opacity="0"/>
+        </radialGradient>
+        <radialGradient id="sunGlow">
+          <stop offset="0" stop-color="#fff2a0" stop-opacity=".9"/>
+          <stop offset="1" stop-color="#fff2a0" stop-opacity="0"/>
+        </radialGradient>
+        <linearGradient id="beamGrad" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stop-color="#fff4b4" stop-opacity=".75"/>
+          <stop offset="1" stop-color="#fff4b4" stop-opacity="0"/>
+        </linearGradient>
+      </defs>
+
+      <!-- sky, sun, moon -->
+      <rect width="1000" height="520" fill="url(#sky)"/>
+      <rect id="skyNight" width="1000" height="520" fill="url(#skyNightG)" opacity="0"/>
+      <g id="stars" opacity="0"></g>
+      <g id="sun" transform="translate(640 72)">
+        <circle r="85" fill="url(#sunGlow)"/>
+        <circle r="34" fill="#ffe36b" stroke="#f4b72e" stroke-width="4"/>
+      </g>
+      <g id="moon" transform="translate(612 470)">
+        <circle r="100" fill="url(#glow)" opacity=".55"/>
+        <circle r="38" fill="#fff6d1" stroke="#e5d49a" stroke-width="3"/>
+        <circle cx="-12" cy="-8" r="8" fill="#efe2b2"/>
+        <circle cx="13" cy="10" r="6" fill="#efe2b2"/>
+        <circle cx="9" cy="-17" r="4" fill="#efe2b2"/>
+      </g>
+
+      <!-- far sky: little clouds, a hot-air balloon, birds -->
+      <g id="farClouds"></g>
+      <g id="balloon" transform="translate(260 150)">
+        <line x1="-13" y1="30" x2="-7" y2="47" stroke="#1b2440" stroke-width="2"/>
+        <line x1="13" y1="30" x2="7" y2="47" stroke="#1b2440" stroke-width="2"/>
+        <path d="M0 -40 C32 -40 38 -10 27 12 Q19 26 11 33 L-11 33 Q-19 26 -27 12 C-38 -10 -32 -40 0 -40 Z" fill="#ff7059" stroke="#1b2440" stroke-width="3" stroke-linejoin="round"/>
+        <path d="M0 -40 C13 -40 15 -10 11 12 Q8 26 5 33 L-5 33 Q-8 26 -11 12 C-15 -10 -13 -40 0 -40 Z" fill="#ffd54f" stroke="#1b2440" stroke-width="2.5" stroke-linejoin="round"/>
+        <path d="M-33 -4 Q0 6 33 -4" fill="none" stroke="#1b2440" stroke-width="2" opacity=".35"/>
+        <ellipse cx="-14" cy="-22" rx="5" ry="9" fill="#fff" opacity=".45"/>
+        <rect x="-9" y="46" width="18" height="13" rx="3" fill="#b07a3e" stroke="#1b2440" stroke-width="2.5"/>
+        <line x1="-9" y1="51" x2="9" y2="51" stroke="#1b2440" stroke-width="1.5" opacity=".5"/>
+      </g>
+      <g id="birds"></g>
+
+      <!-- the land far below (scrolls slowly with parallax) -->
+      <g id="farHills"></g>
+      <rect y="320" width="1000" height="80" fill="url(#haze)"/>
+      <g id="farLand"></g>
+      <g id="midClouds"></g>
+      <g id="nearLand"></g>
+      <rect id="nightTint" y="120" width="1000" height="400" fill="url(#nightFade)" opacity="0"/>
+      <g id="townLights" opacity="0"><g id="lightsFar"></g><g id="lightsNear"></g></g>
+      <g id="lowClouds"></g>
+      <g id="speedLines" opacity="0"></g>
+      <g id="smoke"></g>
+
+      <g id="train"><g id="trainBody" transform="translate(14 12) rotate(-2 520 280)">
+        <!-- far wing (peeks over the top of the cabin) with its green tip light -->
+        <path class="part" data-part="farwing" d="M650 206 L566 118 Q554 108 538 110 L476 114 Q462 116 468 130 L526 206 Z"/>
+        <path class="band" d="M490 128 L540 196" style="opacity:.55"/>
+        <path class="goldline" d="M556 124 L618 190"/>
+        <circle cx="559" cy="114" r="6" fill="#43d17a" stroke="#1b2440" stroke-width="3"/>
+
+        <!-- radio antenna -->
+        <line x1="302" y1="210" x2="290" y2="168" stroke="#1b2440" stroke-width="4" stroke-linecap="round"/>
+        <circle cx="290" cy="166" r="5.5" class="red"/>
+
+        <!-- the mouse hides inside the cabin and pops up out of the roof hatch -->
+        <g transform="translate(185 -26)">
+        <g id="mouse" transform="translate(0 95)">
+          <g id="mouseDance">
+            <path d="M232 244 Q264 248 263 220 Q262 198 278 194" fill="none" stroke="#1b2440" stroke-width="7" stroke-linecap="round"/>
+            <path d="M232 244 Q264 248 263 220 Q262 198 278 194" fill="none" stroke="#f4a6c4" stroke-width="3.5" stroke-linecap="round"/>
+            <ellipse cx="215" cy="230" rx="23" ry="27" class="fur"/>
+            <ellipse cx="215" cy="236" rx="13" ry="16" fill="#efeaf7"/>
+            <circle cx="194" cy="166" r="14" class="fur"/><circle cx="194" cy="166" r="8" fill="#f4a6c4"/>
+            <circle cx="236" cy="166" r="14" class="fur"/><circle cx="236" cy="166" r="8" fill="#f4a6c4"/>
+            <circle cx="215" cy="188" r="22" class="fur"/>
+            <ellipse cx="203" cy="197" rx="5" ry="3.5" fill="#f48fb1" opacity=".6"/>
+            <ellipse cx="227" cy="197" rx="5" ry="3.5" fill="#f48fb1" opacity=".6"/>
+            <g id="mouseEyes">
+              <ellipse cx="207" cy="185" rx="3.6" ry="4.4" fill="#1b2440"/>
+              <ellipse cx="223" cy="185" rx="3.6" ry="4.4" fill="#1b2440"/>
+              <circle cx="208.3" cy="183.4" r="1.3" fill="#fff"/><circle cx="224.3" cy="183.4" r="1.3" fill="#fff"/>
+            </g>
+            <circle cx="215" cy="194" r="3.8" fill="#f06292" stroke="#1b2440" stroke-width="2"/>
+            <path d="M210 200 Q215 204 220 200" fill="none" stroke="#1b2440" stroke-width="2" stroke-linecap="round"/>
+            <g stroke="#1b2440" stroke-width="1.4" stroke-linecap="round" opacity=".7">
+              <line x1="200" y1="194" x2="184" y2="191"/><line x1="200" y1="197" x2="185" y2="199"/>
+              <line x1="230" y1="194" x2="246" y2="191"/><line x1="230" y1="197" x2="245" y2="199"/>
+            </g>
+            <!-- pilot scarf flapping in the wind -->
+            <path d="M207 210 Q192 204 174 211 Q184 215 178 223 Q195 220 209 215 Z" fill="#e53935" stroke="#1b2440" stroke-width="2.5" stroke-linejoin="round"/>
+            <path d="M200 205 Q215 213 230 205 L230 212 Q215 220 200 212 Z" fill="#e53935" stroke="#1b2440" stroke-width="2.5" stroke-linejoin="round"/>
+            <!-- pilot cap with goggles -->
+            <path d="M198 172 Q215 146 232 172 Z" fill="#2340a8" stroke="#1b2440" stroke-width="3" stroke-linejoin="round"/>
+            <path d="M195 172 L236 172 Q240 176 232 177 L198 177 Q192 176 195 172 Z" fill="#14246a" stroke="#1b2440" stroke-width="2.5"/>
+            <circle cx="215" cy="160" r="3.2" fill="url(#gold)" stroke="#1b2440" stroke-width="1"/>
+            <path d="M196 167 Q215 163 234 167" fill="none" stroke="#8d5a2b" stroke-width="3"/>
+            <circle cx="207" cy="166" r="5.2" fill="#9fd3ff" stroke="#1b2440" stroke-width="2.2"/>
+            <circle cx="223" cy="166" r="5.2" fill="#9fd3ff" stroke="#1b2440" stroke-width="2.2"/>
+            <circle cx="205.5" cy="164.5" r="1.4" fill="#fff"/><circle cx="221.5" cy="164.5" r="1.4" fill="#fff"/>
+            <!-- clapping arms (positions set every frame) -->
+            <line id="armL" class="limb" x1="198" y1="214" x2="182" y2="204"/>
+            <line id="armR" class="limb" x1="232" y1="214" x2="248" y2="204"/>
+            <circle id="pawL" cx="182" cy="204" r="5.5" class="fur"/>
+            <circle id="pawR" cx="248" cy="204" r="5.5" class="fur"/>
+          </g>
+        </g>
+        </g>
+
+        <!-- cockpit canopy (its lower edge tucks in behind the cabin) -->
+        <path class="part" data-part="cockpit" d="M626 212 Q646 166 700 158 L738 158 Q774 162 796 216 Z"/>
+
+        <!-- landing gear: far wheel, legs, near wheel -->
+        <path class="ink2" d="M712 320 L728 320 L740 382 L726 384 Z"/>
+        <g id="wheelFar"></g>
+        <path class="ink2" d="M678 322 L700 322 L714 392 L698 394 Z"/>
+        <g id="wheelNear"></g>
+
+        <!-- tail: rudder, fin with a music-note badge, tail cone -->
+        <path class="part" data-part="rudder" d="M128 98 L98 102 Q84 104 86 120 L92 214 L118 214 Z"/>
+        <path class="band" d="M90 140 L122 138 M92 176 L119 175" style="opacity:.4"/>
+        <path class="part" data-part="tailfin" d="M116 214 L128 104 Q130 92 144 92 L170 92 Q182 93 188 104 L248 206 Z"/>
+        <path class="goldline" d="M184 116 L232 198"/>
+        <circle class="gold" cx="160" cy="152" r="19"/>
+        <text class="plate" x="160" y="160" style="font-size:22px">♪</text>
+        <circle cx="157" cy="90" r="6" class="red"/>
+        <path class="part" data-part="tailcone" d="M240 204 L110 212 Q88 214 88 233 Q89 252 108 256 L240 330 Z"/>
+        <path class="part" data-part="stripe" d="M246 242 L122 225 Q108 225 110 234 L246 280 Z"/>
+        <g id="rivetsTail"></g>
+
+        <!-- cabin -->
+        <path class="part" data-part="fuselage" d="M232 206 Q480 186 776 204 L776 332 Q480 348 232 330 Q222 268 232 206 Z"/>
+        <path class="part" data-part="stripe" d="M228 242 Q480 228 776 242 L776 278 Q480 266 227 280 Q225 261 228 242 Z"/>
+        <path class="goldline" d="M236 288 Q480 274 772 286"/>
+        <g id="rivetsF"></g>
+        <text class="letter" x="562" y="227" style="font-size:17px">♪ SYMPHONY AIR ♪</text>
+        <g id="windows"></g>
+        <path class="glass" d="M660 196 Q670 177 702 172 L702 196 Z"/>
+        <path class="glass" d="M714 172 L736 172 Q758 176 769 196 L714 196 Z"/>
+        <path d="M672 190 L688 178 M724 190 L734 178" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".7"/>
+        <rect class="part" data-part="door" x="254" y="222" width="42" height="94" rx="16"/>
+        <circle class="glass" cx="275" cy="250" r="9"/>
+        <circle cx="272" cy="247" r="2.6" fill="#fff" opacity=".8"/>
+        <rect class="gold" x="284" y="280" width="8" height="13" rx="3"/>
+
+        <!-- roof hatch: the lid flips open when the mouse pops out -->
+        <ellipse cx="400" cy="197" rx="38" ry="6" fill="none" stroke="#1b2440" stroke-width="7"/>
+        <ellipse cx="400" cy="197" rx="38" ry="6" fill="none" stroke="#e7b53c" stroke-width="3"/>
+        <g id="hatchLid">
+          <path class="ink2" d="M362 199 Q362 185 400 184 Q438 185 438 199 Z"/>
+          <path d="M374 192 Q386 188 398 188" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" opacity=".35"/>
+          <circle class="gold" cx="400" cy="184" r="4.5"/>
+        </g>
+
+        <g id="winGlow" opacity="0">
+          <path d="M664 194 Q673 179 700 175 L700 194 Z" fill="#ffd66b"/>
+          <path d="M716 175 L735 175 Q755 179 765 194 L716 194 Z" fill="#ffd66b"/>
+          <circle cx="275" cy="250" r="7" fill="#ffd66b"/>
+        </g>
+
+        <!-- engine: exhaust stub, cowling, propeller, spinner -->
+        <rect class="ink2" x="784" y="324" width="38" height="13" rx="6" transform="rotate(10 803 330)"/>
+        <path class="part" data-part="cowling" d="M772 208 Q806 204 842 218 Q866 242 866 270 Q866 298 842 320 Q806 334 772 330 Z"/>
+        <path d="M790 248 H824 M790 270 H828 M790 292 H824" stroke="#1b2440" stroke-width="5" stroke-linecap="round" opacity=".3"/>
+        <ellipse class="gold" cx="852" cy="269" rx="11" ry="46"/>
+        <g id="prop" transform="translate(868 269)">
+          <ellipse id="propBlur" data-part="prop" rx="50" ry="120" fill="#ffffff" opacity=".1"/>
+          <g id="propSpin" transform="scale(0.42 1)">
+            <g>
+              <path class="part blade" data-part="prop" d="M-15 -20 Q-25 -70 -17 -108 Q0 -124 17 -108 Q25 -70 15 -20 Z"/>
+              <path class="gold blade" d="M-20 -96 Q-20 -104 -17 -108 Q0 -124 17 -108 Q20 -104 20 -96 Q0 -100 -20 -96 Z"/>
+            </g>
+            <g transform="rotate(120)">
+              <path class="part blade" data-part="prop" d="M-15 -20 Q-25 -70 -17 -108 Q0 -124 17 -108 Q25 -70 15 -20 Z"/>
+              <path class="gold blade" d="M-20 -96 Q-20 -104 -17 -108 Q0 -124 17 -108 Q20 -104 20 -96 Q0 -100 -20 -96 Z"/>
+            </g>
+            <g transform="rotate(240)">
+              <path class="part blade" data-part="prop" d="M-15 -20 Q-25 -70 -17 -108 Q0 -124 17 -108 Q25 -70 15 -20 Z"/>
+              <path class="gold blade" d="M-20 -96 Q-20 -104 -17 -108 Q0 -124 17 -108 Q20 -104 20 -96 Q0 -100 -20 -96 Z"/>
+            </g>
+          </g>
+        </g>
+        <path class="part" data-part="spinner" d="M856 236 Q906 240 928 269 Q906 298 856 302 Z"/>
+        <path d="M872 250 Q890 251 904 260" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".7"/>
+
+        <!-- tail plane (the near half sticks out towards us) -->
+        <path class="part" data-part="stabilizer" d="M226 266 L142 260 Q110 260 100 284 L92 306 Q90 318 104 318 L152 316 Q174 314 190 302 Z"/>
+        <path class="band" d="M154 265 L112 312" style="opacity:.6"/>
+
+        <!-- near wing with a wing-tip pod -->
+        <path class="part" data-part="wing" d="M648 300 L436 296 Q404 298 390 326 L326 432 Q318 452 340 452 L480 452 Q504 450 514 436 Z"/>
+        <path class="band" d="M470 302 L364 444" style="opacity:.6"/>
+        <path class="goldline" d="M632 308 L506 436"/>
+        <g id="rivetsW"></g>
+        <circle class="gold" cx="478" cy="376" r="21"/>
+        <text class="plate" x="478" y="384" style="font-size:22px">♫</text>
+        <path class="part" data-part="pod" d="M318 442 L486 442 Q524 442 524 460 Q524 478 486 478 L318 478 Q298 478 298 460 Q298 442 318 442 Z"/>
+        <rect class="gold" x="338" y="442" width="7" height="36" rx="2"/>
+        <rect class="gold" x="460" y="442" width="7" height="36" rx="2"/>
+        <circle cx="495" cy="441" r="6" class="red"/>
+        <circle class="lens" cx="511" cy="460" r="9"/>
+        <circle cx="508" cy="457" r="2.6" fill="#fff" opacity=".8"/>
+
+        <!-- night lights: blinking navigation lights + landing light beam -->
+        <g pointer-events="none">
+          <circle id="navR" cx="495" cy="441" r="30" fill="url(#glowRed)" opacity="0"/>
+          <circle id="navG" cx="559" cy="114" r="30" fill="url(#glowGreen)" opacity="0"/>
+          <circle id="beacon" cx="157" cy="90" r="26" fill="url(#glowRed)" opacity="0"/>
+        </g>
+        <g id="beam" opacity="0" pointer-events="none">
+          <path d="M518 452 L1060 382 L1060 520 L518 468 Z" fill="url(#beamGrad)"/>
+          <circle cx="511" cy="460" r="32" fill="url(#glow)"/>
+        </g>
+      </g></g>
+
+      <g id="frontClouds"></g>
+      <g id="notes"></g>
+    </svg>
+  </div>
+
+  <div class="console">
+    <div class="title">
+      <span class="chip">🥁 Rhythm</span>
+      <div class="card-t"><small>Use the buttons to create an</small><b>airplane symphony</b></div>
+      <span class="chip">🎵 Melody</span>
+    </div>
+    <div class="deck">
+      <div class="pad" id="padL"></div>
+      <div class="mid">
+        <div class="beats" id="beats"><i></i><i></i><i></i><i></i></div>
+        <div class="songs" id="songs" role="group" aria-label="Songs"></div>
+        <div class="row">
+          <button class="big all" id="allBtn">🎉 Everyone!</button>
+          <button class="big stop" id="stopBtn">⏹ Stop</button>
+        </div>
+        <label class="tempo" title="Speed">🐢<input id="tempo" type="range" min="80" max="140" value="108" aria-label="Tempo">🐇</label>
+      </div>
+      <div class="pad" id="padR"></div>
+    </div>
+  </div>
+</div>
+
+<div class="tap-overlay" id="overlay">
+  <div class="card">
+    <div class="chug">✈️</div>
+    <h1 id="overlayMsg">Airplane Symphony</h1>
+    <p>Tap the colored buttons to add music and paint the airplane.<br>🐭 brings out a friend · 🌙 makes it night!</p>
+    <p class="songline"></p>
+    <div class="play">▶</div>
+    <small>Tap anywhere to start · sound on 🔊</small>
+    <small class="keys">Keys: 1–4 · Q–R · 7–0 · U–P · S = song · Space = stop</small>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* =====================================================================
+   Music data
+   One loop = 4 bars of 16 sixteenth-notes = 64 steps, chords C | Am | F | G
+   Pattern notation: space-separated tokens, each `res` steps long.
+     NOTE (e.g. E5) or chord (C4+E4+G4) or X (unpitched hit)
+     "-" holds the previous note, "." is a rest
+     suffix "!" = accent, "~" = soft
+   ===================================================================== */
+let STEPS = 64, SPB = 16, BEAT = 4;   // loop length, steps per bar, steps per beat (songs change these)
+const FREE_STEPS = 64;
+const SEMI = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+function midi(name) {
+  const m = /^([A-G])(#|b)?(-?\d)$/.exec(name);
+  if (!m) throw new Error("bad note " + name);
+  return SEMI[m[1]] + (m[2] === "#" ? 1 : m[2] === "b" ? -1 : 0) + (Number(m[3]) + 1) * 12;
+}
+const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
+
+function seq(bars, res) {
+  const tokens = bars.join(" ").trim().split(/\s+/);
+  if (tokens.length * res !== FREE_STEPS) console.warn("pattern length", tokens.length * res, bars);
+  const events = [];
+  let last = null;
+  tokens.forEach((tok, i) => {
+    const step = i * res;
+    if (tok === ".") { last = null; return; }
+    if (tok === "-") { if (last) last.len += res; return; }
+    let vel = 0.75;
+    if (tok.endsWith("!")) { vel = 1; tok = tok.slice(0, -1); }
+    else if (tok.endsWith("~")) { vel = 0.45; tok = tok.slice(0, -1); }
+    const notes = tok === "X" ? [] : tok.split("+").map(midi);
+    last = { step, len: res, vel, notes };
+    events.push(last);
+  });
+  return events;
+}
+const rep = (s, n) => Array(n).fill(s);
+const perBar = f => [0, 1, 2, 3].map(f);
+const CH = {
+  piano:  ["C4+E4+G4", "A3+C4+E4", "A3+C4+F4", "B3+D4+G4"],
+  guitar: ["C3+G3+C4+E4+G4", "A2+E3+A3+C4+E4", "F2+C3+F3+A3+C4", "G2+D3+G3+B3+D4"],
+  banjo:  [["G4","C5","E5"], ["E4","A4","C5"], ["F4","A4","C5"], ["G4","B4","D5"]],
+  whistle:["G4+C5+E5", "A4+C5+E5", "A4+C5+F5", "G4+B4+D5+F5"],
+};
+
+/* =====================================================================
+   Audio engine
+   ===================================================================== */
+let ctx = null, master, dryBus, reverb, reverbOut, fxBus, noiseBuf;
+const MASTER_LEVEL = 0.7;
+const ksCache = new Map();
+
+function initAudio() {
+  if (ctx) return;
+  // iOS: play even when the ring/silent switch is on (Safari 16.4+)
+  try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (e) {}
+  ctx = new (window.AudioContext || window.webkitAudioContext)();
+  const comp = ctx.createDynamicsCompressor();
+  comp.threshold.value = -16; comp.knee.value = 10; comp.ratio.value = 4;
+  comp.attack.value = 0.004; comp.release.value = 0.2;
+  const limiter = ctx.createDynamicsCompressor();
+  limiter.threshold.value = -4; limiter.knee.value = 0; limiter.ratio.value = 20;
+  limiter.attack.value = 0.001; limiter.release.value = 0.1;
+  master = ctx.createGain(); master.gain.value = muted ? 0 : MASTER_LEVEL;
+  master.connect(comp).connect(limiter).connect(ctx.destination);
+  ctx.onstatechange = onAudioState;
+  dryBus = ctx.createGain(); dryBus.connect(master);
+  reverb = ctx.createConvolver(); reverb.buffer = makeImpulse(2.2, 3);
+  reverbOut = ctx.createGain(); reverbOut.gain.value = nightOn ? 1.8 : 1;
+  reverb.connect(reverbOut).connect(master);
+  fxBus = ctx.createGain(); fxBus.connect(master);              // sound effects (mouse squeaks)
+  const fxSend = ctx.createGain(); fxSend.gain.value = 0.3; fxBus.connect(fxSend).connect(reverb);
+  noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+  const nd = noiseBuf.getChannelData(0);
+  for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
+  for (const ins of INSTRUMENTS) {
+    ins.out = ctx.createGain(); ins.out.gain.value = 0;
+    ins.out.connect(dryBus);
+    const send = ctx.createGain(); send.gain.value = ins.send;
+    ins.out.connect(send).connect(reverb);
+  }
+}
+function makeImpulse(seconds, decay) {
+  const len = Math.floor(ctx.sampleRate * seconds);
+  const b = ctx.createBuffer(2, len, ctx.sampleRate);
+  for (let c = 0; c < 2; c++) {
+    const d = b.getChannelData(c);
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, decay);
+  }
+  return b;
+}
+
+// --- small helpers ---------------------------------------------------
+function osc(type, f, t, stop, dest) {
+  const o = ctx.createOscillator(); o.type = type; o.frequency.setValueAtTime(f, t);
+  o.connect(dest); o.start(t); o.stop(stop); return o;
+}
+function gainNode(dest) { const g = ctx.createGain(); g.gain.value = 0; g.connect(dest); return g; }
+function filter(type, f, q, dest) { const b = ctx.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; b.connect(dest); return b; }
+// percussive envelope
+function perc(p, t, a, peak, decay) {
+  p.setValueAtTime(0.0001, t);
+  p.exponentialRampToValueAtTime(Math.max(peak, 0.0002), t + a);
+  p.exponentialRampToValueAtTime(0.0001, t + a + decay);
+}
+// sustained envelope (attack -> hold until `end` -> release)
+function sus(p, t, a, peak, end, r) {
+  const hold = Math.max(t + a, end);
+  p.setValueAtTime(0, t);
+  p.linearRampToValueAtTime(peak, t + a);
+  p.setValueAtTime(peak, hold);
+  p.linearRampToValueAtTime(0, hold + r);
+  return hold + r;
+}
+function vibrato(o, t, rate, depthHz, delay, stop) {
+  const l = ctx.createOscillator(); l.frequency.value = rate;
+  const g = ctx.createGain();
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(depthHz, t + delay);
+  l.connect(g).connect(o.frequency); l.start(t); l.stop(stop);
+}
+function noise(t, stop, dest) {
+  const s = ctx.createBufferSource(); s.buffer = noiseBuf; s.loop = true;
+  s.connect(dest); s.start(t, Math.random() * 0.8); s.stop(stop); return s;
+}
+function noiseHit(t, peak, a, decay, type, f, q, dest) {
+  const g = gainNode(dest); perc(g.gain, t, a, peak, decay);
+  noise(t, t + a + decay + 0.05, filter(type, f, q, g));
+}
+// Karplus-Strong plucked string, rendered once per pitch/flavour at a fixed max length.
+// The loop period is N+0.5 samples (integer N), so playbackRate corrects the tuning.
+function ks(f, maxDur, damp, smooth) {
+  const key = f.toFixed(2) + "|" + maxDur + "|" + damp + "|" + smooth;
+  if (ksCache.has(key)) return ksCache.get(key);
+  const sr = ctx.sampleRate, N = Math.max(2, Math.round(sr / f - 0.5)), len = Math.floor(sr * maxDur);
+  const b = ctx.createBuffer(1, len, sr), d = b.getChannelData(0);
+  let prev = 0;
+  for (let i = 0; i < N; i++) { const r = Math.random() * 2 - 1; prev = smooth * prev + (1 - smooth) * r; d[i] = prev; }
+  for (let i = N; i < len; i++) d[i] = damp * 0.5 * (d[i - N] + d[i - N + 1]);
+  const entry = { buf: b, rate: (f * (N + 0.5)) / sr };
+  ksCache.set(key, entry);
+  return entry;
+}
+function pluck(t, f, peak, dur, maxDur, damp, smooth, dest) {
+  dur = Math.min(dur, maxDur);
+  const k = ks(f, maxDur, damp, smooth);
+  const s = ctx.createBufferSource(); s.buffer = k.buf; s.playbackRate.value = k.rate;
+  const g = gainNode(dest); g.gain.setValueAtTime(peak, t); g.gain.setValueAtTime(peak, t + dur - 0.08); g.gain.linearRampToValueAtTime(0, t + dur);
+  s.connect(g); s.start(t); s.stop(t + dur + 0.01);
+}
+
+/* =====================================================================
+   The 16 instruments.  `part` = which piece of the airplane it paints.
+   ===================================================================== */
+const INSTRUMENTS = [
+  // ---------- left pad: rhythm section ----------
+  { id: "drum", name: "Zoom Drum", emoji: "🥁", color: "#e53935", part: "prop", key: "1", send: 0.06,
+    events: seq([...rep("X! . . . . . . . X . . X~ . . . .", 3), "X! . . . . . . . X . . X~ X~ . X ."], 1),
+    play(t, ev, out) {
+      const g = gainNode(out); perc(g.gain, t, 0.004, ev.vel * 0.95, 0.38);
+      const o = osc("sine", 150, t, t + 0.45, g); o.frequency.exponentialRampToValueAtTime(46, t + 0.13);
+      noiseHit(t, ev.vel * 0.15, 0.002, 0.02, "bandpass", 3200, 1, out);
+    } },
+  { id: "brush", name: "Brush Drum", emoji: "🪘", fallback: "🧹", color: "#fb8c00", part: "wheels", key: "2", send: 0.1,
+    events: seq(rep("X X~ X X~ X! X~ X X~ X X~ X X~ X! X~ X X~", 4), 1),
+    play(t, ev, out) {
+      const accent = ev.vel > 0.9;
+      noiseHit(t, ev.vel * 0.3, 0.004, accent ? 0.15 : 0.055, "bandpass", 2600, 0.6, out);
+      if (accent) { const g = gainNode(out); perc(g.gain, t, 0.003, 0.25, 0.1); osc("triangle", 190, t, t + 0.15, g); }
+    } },
+  { id: "shaker", name: "Cloud Shaker", emoji: "🪇", fallback: "💨", color: "#43a047", part: "smoke", key: "3", send: 0.12,
+    events: seq(rep("X~ . X . X~ . X . X~ . X . X~ X~ X .", 4), 1),
+    play(t, ev, out) { noiseHit(t, ev.vel * 0.26, 0.012, 0.05, "highpass", 6500, 0.7, out); } },
+  { id: "clap", name: "Mouse Clap", emoji: "🐭", onToggle: on => setMouse(on), color: "#ec407a", part: "farwing", key: "4", send: 0.22,
+    events: seq([...rep(". . . . X . . . . . . . X . . .", 3), ". . . . X . . . . . . . X . X X~"], 1),
+    play(t, ev, out) {
+      const peak = ev.vel * 0.55, g = gainNode(out), p = g.gain;
+      p.setValueAtTime(0.0001, t);
+      for (let k = 0; k < 3; k++) { const tt = t + k * 0.011; p.setValueAtTime(peak, tt); p.exponentialRampToValueAtTime(peak * 0.2, tt + 0.009); }
+      p.setValueAtTime(peak * 0.8, t + 0.033); p.exponentialRampToValueAtTime(0.0001, t + 0.2);
+      noise(t, t + 0.25, filter("bandpass", 1300, 1.2, g));
+    } },
+  { id: "tuba", name: "Tuba", emoji: "📯", color: "#8e24aa", part: "fuselage", key: "q", sustain: true, send: 0.05,
+    events: seq(["C3 - . . G2 - . .", "A2 - . . E3 - . .", "F2 - . . C3 - . .", "G2 - . . D3 - B2 ."], 2),
+    play(t, ev, out, sd) {
+      const f = mtof(ev.notes[0]), end = t + ev.len * sd * 0.85;
+      const g = gainNode(out); const stop = sus(g.gain, t, 0.025, ev.vel * 0.42, end, 0.08) + 0.02;
+      const lp = filter("lowpass", 250, 2, g);
+      lp.frequency.setValueAtTime(250, t); lp.frequency.linearRampToValueAtTime(1100, t + 0.04); lp.frequency.exponentialRampToValueAtTime(600, t + 0.25);
+      const o = osc("sawtooth", f * 0.96, t, stop, lp); o.frequency.exponentialRampToValueAtTime(f, t + 0.05);
+      osc("sine", f, t, stop, g);
+    } },
+  { id: "piano", name: "Piano", emoji: "🎹", color: "#fdd835", part: "wing", key: "w", send: 0.2,
+    events: seq(perBar(b => `${CH.piano[b]} - . ${CH.piano[b]} - . ${CH.piano[b]} -`), 2),
+    play(t, ev, out, sd) {
+      const lp = filter("lowpass", 3200, 0.5, out), end = t + ev.len * sd + 0.25;
+      for (const n of ev.notes) {
+        const f = mtof(n), g = gainNode(lp); perc(g.gain, t, 0.005, ev.vel * 0.16, ev.len * sd + 0.2);
+        osc("triangle", f, t, end, g);
+        const g2 = gainNode(g); g2.gain.value = 0.35; osc("sine", f * 2, t, end, g2);
+      }
+    } },
+  { id: "banjo", name: "Banjo", emoji: "🪕", color: "#8d6e63", part: "cowling", key: "e", send: 0.14,
+    events: seq(perBar(b => { const [a, c, d] = CH.banjo[b]; return `${a}! ${c} ${d} ${a} ${c} ${d} ${a} ${c}`; }), 2),
+    play(t, ev, out) {
+      const hp = filter("highpass", 180, 0.7, out);
+      pluck(t, mtof(ev.notes[0]), ev.vel * 0.5, 0.9, 0.9, 0.992, 0.1, hp);
+    } },
+  { id: "guitar", name: "Guitar", emoji: "🎸", color: "#5e35b1", part: "tailfin", key: "r", send: 0.15,
+    events: seq(perBar(b => `. . ${CH.guitar[b]} - . . ${CH.guitar[b]} -`), 2),
+    play(t, ev, out, sd) {
+      const lp = filter("lowpass", 2600, 0.6, out), dur = ev.len * sd + 0.3;
+      ev.notes.forEach((n, i) => pluck(t + i * 0.014, mtof(n), ev.vel * 0.28, dur, 1.4, 0.996, 0.5, lp));
+    } },
+
+  // ---------- right pad: melody section ----------
+  { id: "xylo", name: "Xylophone", emoji: "🎶", color: "#00acc1", part: "stabilizer", key: "7", send: 0.2,
+    events: seq(["E5 . G5 . C6 - G5 .", "A5 . E5 . C5 - E5 .", "F5 . A5 . C6 - A5 .", "G5 . B5 . D6 C6 B5 ."], 2),
+    play(t, ev, out) {
+      const f = mtof(ev.notes[0]);
+      const g = gainNode(out); perc(g.gain, t, 0.002, ev.vel * 0.42, 0.42); osc("sine", f, t, t + 0.5, g);
+      const g2 = gainNode(out); perc(g2.gain, t, 0.001, ev.vel * 0.12, 0.07); osc("sine", f * 3.98, t, t + 0.1, g2);
+    } },
+  { id: "trumpet", name: "Trumpet", emoji: "🎺", color: "#ff7043", part: "spinner", key: "8", sustain: true, send: 0.2,
+    events: seq(["G4 . C5 . E5 - - .", ". . . . E5 D5 C5 .", "A4 . C5 . F5 - - .", ". . . . D5 C5 B4 ."], 2),
+    play(t, ev, out, sd) {
+      const f = mtof(ev.notes[0]), end = t + ev.len * sd * 0.9;
+      const g = gainNode(out); const stop = sus(g.gain, t, 0.035, ev.vel * 0.2, end, 0.07) + 0.02;
+      const lp = filter("lowpass", f * 1.2, 1, g);
+      lp.frequency.setValueAtTime(f * 1.2, t); lp.frequency.linearRampToValueAtTime(f * 7, t + 0.05); lp.frequency.exponentialRampToValueAtTime(f * 4.5, t + 0.2);
+      for (const det of [1, 1.004]) {
+        const o = osc("sawtooth", f * det * 0.985, t, stop, lp); o.frequency.exponentialRampToValueAtTime(f * det, t + 0.04);
+        vibrato(o, t, 5.5, f * 0.006, 0.25, stop);
+      }
+    } },
+  { id: "sax", name: "Saxophone", emoji: "🎷", color: "#c0ca33", part: "rudder", key: "9", sustain: true, send: 0.16,
+    events: seq(["C4 . . E4 . G4 A4 .", "A3 . . C4 . E4 G4 .", "F3 . . A3 . C4 D4 .", "G3 . . B3 . D4 F4 ."], 2),
+    play(t, ev, out, sd) {
+      const f = mtof(ev.notes[0]), end = t + ev.len * sd * 0.85;
+      const g = gainNode(out); const stop = sus(g.gain, t, 0.045, ev.vel * 0.2, end, 0.06) + 0.02;
+      const hp = filter("highpass", 220, 0.7, g), lp = filter("lowpass", 1700, 3, hp);
+      const o1 = osc("square", f * 0.97, t, stop, lp); o1.frequency.exponentialRampToValueAtTime(f, t + 0.05);
+      const g2 = gainNode(lp); g2.gain.value = 0.6;
+      const o2 = osc("sawtooth", f * 0.97, t, stop, g2); o2.frequency.exponentialRampToValueAtTime(f, t + 0.05);
+      vibrato(o1, t, 4.8, f * 0.008, 0.2, stop); vibrato(o2, t, 4.8, f * 0.008, 0.2, stop);
+      const gb = gainNode(g); gb.gain.value = 0.05; noise(t, stop, filter("bandpass", f * 3, 2, gb));
+    } },
+  { id: "violin", name: "Violin", emoji: "🎻", color: "#d81b60", part: "stripe", key: "0", sustain: true, send: 0.35,
+    events: seq(["E5 - - D5", "C5 - - E5", "F5 - - E5", "D5 - B4 -"], 4),
+    play(t, ev, out, sd) {
+      const f = mtof(ev.notes[0]), end = t + ev.len * sd * 0.95;
+      const g = gainNode(out); const stop = sus(g.gain, t, 0.12, ev.vel * 0.12, end, 0.25) + 0.02;
+      const lp = filter("lowpass", 3000, 0.7, filter("highpass", 300, 0.7, g));
+      for (const det of [0.9975, 1.0025]) { const o = osc("sawtooth", f * det, t, stop, lp); vibrato(o, t, 6, f * 0.007, 0.25, stop); }
+    } },
+  { id: "flute", name: "Flute", emoji: "🪈", fallback: "🌬️", color: "#00897b", part: "cockpit", key: "u", sustain: true, send: 0.3,
+    events: seq([". G5 C6 -", ". A5 E6 -", ". A5 C6 -", ". B5 D6 -"], 4),
+    play(t, ev, out, sd) {
+      const f = mtof(ev.notes[0]), end = t + ev.len * sd * 0.92;
+      const g = gainNode(out); const stop = sus(g.gain, t, 0.07, ev.vel * 0.26, end, 0.15) + 0.02;
+      const o = osc("sine", f, t, stop, g); vibrato(o, t, 5, f * 0.005, 0.2, stop);
+      const g2 = gainNode(g); g2.gain.value = 0.08; osc("sine", f * 2, t, stop, g2);
+      const gb = gainNode(g); gb.gain.value = 0.12; noise(t, stop, filter("bandpass", f, 2, gb));
+    } },
+  { id: "bell", name: "Door Bell", emoji: "🔔", color: "#ffb300", part: "door", key: "i", send: 0.35,
+    events: seq([...rep("G5! . G5~ .", 3), "G5! . G5~ G5~"], 4),
+    play(t, ev, out) {
+      const f = mtof(ev.notes[0]);
+      [[1, 1, 2.2], [2, 0.6, 1.4], [2.76, 0.4, 1.0], [4.07, 0.25, 0.6], [5.4, 0.15, 0.35]].forEach(([r, a, d]) => {
+        const g = gainNode(out); perc(g.gain, t, 0.002, ev.vel * 0.1 * a, d); osc("sine", f * r, t, t + d + 0.05, g);
+      });
+    } },
+  { id: "whistle", name: "Sky Whistle", emoji: "✈️", color: "#78909c", part: "pod", key: "o", send: 0.35,
+    events: seq([". . . . . . . .", `${CH.whistle[1]} - . ${CH.whistle[1]} - - - .`, ". . . . . . . .", `${CH.whistle[3]} - . ${CH.whistle[3]} - - - .`], 2),
+    play(t, ev, out, sd) {
+      const end = t + ev.len * sd * 0.9;
+      const g = gainNode(out); const stop = sus(g.gain, t, 0.07, ev.vel * 0.075, end, 0.18) + 0.02;
+      for (const n of ev.notes) {
+        const f = mtof(n), o = osc("triangle", f * 0.88, t, stop, g);
+        o.frequency.exponentialRampToValueAtTime(f, t + 0.1);
+        o.frequency.setValueAtTime(f, end); o.frequency.exponentialRampToValueAtTime(f * 0.94, end + 0.18);
+      }
+      const gb = gainNode(g); gb.gain.value = 0.5; noise(t, stop, filter("bandpass", 2000, 0.8, gb));
+      emitWhistleSteam(t, ev.len * sd);
+    } },
+  { id: "glock", name: "Moon Bells", emoji: "🌙", onToggle: on => setNight(on), color: "#5048c8", part: "tailcone", key: "p", send: 0.35,
+    events: seq([". . . . C6 E6 G6 C7", ". . . . A5 C6 E6 A6", ". . . . F5 A5 C6 F6", ". . . . G5 B5 D6 G6"], 2),
+    play(t, ev, out) {
+      const f = mtof(ev.notes[0]);
+      const g = gainNode(out); perc(g.gain, t, 0.002, ev.vel * 0.26, 1.1); osc("sine", f, t, t + 1.2, g);
+      const g2 = gainNode(out); perc(g2.gain, t, 0.001, ev.vel * 0.07, 0.25); osc("sine", f * 2.76, t, t + 0.3, g2);
+    } },
+];
+INSTRUMENTS.forEach((ins, i) => {
+  ins.index = i;
+  ins.active = false;
+  ins.byStep = Array.from({ length: STEPS }, () => []);
+  for (const ev of ins.events) ins.byStep[ev.step].push(ev);
+});
+const WHISTLE = INSTRUMENTS.find(i => i.id === "whistle");
+
+/* =====================================================================
+   Song mode: public-domain melodies arranged for all 16 instruments.
+   Each song is one melody + chord chart; every part is generated from it,
+   so any single instrument still plays something that fits the tune.
+   Melody tokens: one per 8th (or 16th) note, "-" holds, "." rests.
+   ===================================================================== */
+const SONGS = {"mountain":{"title":"She'll Be Coming 'Round the Mountain","short":"Mountain","emoji":"⛰️","meter":"4/4","bpm":150,"round":false,"melody":["C5 - C5 - C5 - C5 -","A4 - G4 - E4 - G4 -","C5 - - - - - - -",". . . . C5 - D5 -","E5 - E5 - E5 - E5 -","G5 - E5 - D5 - C5 -","D5 - - - - - - -",". . . . G5 - F5 -","E5 - E5 - E5 - E5 -","D5 - C5 - C5 - C5 -","A4 - A4 - A4 - A4 -","D5 - C5 - B4 - A4 -","G4 - G4 - G4 - G4 -","E5 - D5 - B4 - G4 -","C5 - - - - - - -",". . . . G4 - A4 -"],"chords":["C","C","C","C","C","C","G7","G7","C","C7","F","F G7","C","C G7","C","C"]},"railroad":{"title":"I've Been Working on the Railroad","short":"Railroad","emoji":"🛤️","meter":"4/4","bpm":120,"round":false,"melody":["C5 - - G4 C5 G4 C5 D5","E5 - - - C5 - - -","F5 - - F5 C5 - D5 -","E5 - - - - - - -","C5 - - G4 C5 G4 C5 D5","E5 - - - C5 - E5 E5","E5 - D5 - D5 - E5 -","D5 - - - - - - -","D5 - - D5 C#5 D5 E5 D5","C5 - - - G4 - - -","F5 - F5 F5 C5 C5 D5 D5","E5 - - - - - - -","A4 - - B4 C5 B4 C5 A4","G4 - - - C5 - - -","E5 - F5 - E5 - D5 -","C5 - - - - - . ."],"chords":["C","C","F","C","C","C","C D7","G7","G7","C","F","C","F D7","C","C G7","C"]},"yankee":{"title":"Yankee Doodle","short":"Yankee","emoji":"🐴","meter":"4/4","bpm":176,"round":false,"melody":["C5 - C5 - D5 - E5 -","C5 - E5 - D5 - G4 -","C5 - C5 - D5 - E5 -","C5 - - - B4 - - -","C5 - C5 - D5 - E5 -","F5 - E5 - D5 - C5 -","B4 - G4 - A4 - B4 -","C5 - - - C5 - - -","A4 - - B4 A4 - G4 -","A4 - B4 - C5 - - -","G4 - - A4 G4 - F4 -","E4 - - - G4 - - -","A4 - - B4 A4 - G4 -","A4 - B4 - C5 - A4 -","G4 - C5 - B4 - D5 -","C5 - - - C5 - . ."],"chords":["C","C G7","C","C G7","C","F Dm","G7","C","F","F","C","C C7","F","F","C G7","C"]},"twinkle":{"title":"Twinkle, Twinkle, Little Star","short":"Twinkle","emoji":"⭐","meter":"4/4","bpm":100,"round":false,"melody":["C5 - C5 - G5 - G5 -","A5 - A5 - G5 - - -","F5 - F5 - E5 - E5 -","D5 - D5 - C5 - - -","G5 - G5 - F5 - F5 -","E5 - E5 - D5 - - -","G5 - G5 - F5 - F5 -","E5 - E5 - D5 - - -","C5 - C5 - G5 - G5 -","A5 - A5 - G5 - - -","F5 - F5 - E5 - E5 -","D5 - D5 - C5 - - -"],"chords":["C","F C","F C","G7 C","C G7","C G7","C G7","C G7","C","F C","F C","G7 C"]},"jacques":{"title":"Frère Jacques (Are You Sleeping?)","short":"Jacques","emoji":"😴","meter":"4/4","bpm":112,"round":true,"melody":["C5 - D5 - E5 - C5 -","C5 - D5 - E5 - C5 -","E5 - F5 - G5 - - -","E5 - F5 - G5 - - -","G5 A5 G5 F5 E5 - C5 -","G5 A5 G5 F5 E5 - C5 -","C5 - G4 - C5 - - -","C5 - G4 - C5 - - -"],"chords":["C","C","C","C","C","C","C","C"]},"joy":{"title":"Ode to Joy (Beethoven)","short":"Joy","emoji":"🎼","meter":"4/4","bpm":112,"round":false,"melody":["E5 - E5 - F5 - G5 -","G5 - F5 - E5 - D5 -","C5 - C5 - D5 - E5 -","E5 - - D5 D5 - - -","E5 - E5 - F5 - G5 -","G5 - F5 - E5 - D5 -","C5 - C5 - D5 - E5 -","D5 - - C5 C5 - - -","D5 - D5 - E5 - C5 -","D5 - E5 F5 E5 - C5 -","D5 - E5 F5 E5 - D5 -","C5 - D5 - G4 - - -","E5 - E5 - F5 - G5 -","G5 - F5 - E5 - D5 -","C5 - C5 - D5 - E5 -","D5 - - C5 C5 - - -"],"chords":["C","G7","C","C G","C","G7","C","G C","G C","G C","G C","C G","C","G7","C","G C"]},"hornpipe":{"title":"The Sailor's Hornpipe","short":"Hornpipe","emoji":"⚓","meter":"4/4","bpm":100,"round":false,"melody":["C6 - - - C5 - - - C5 - - - G5 - F5 -","E5 - G5 - C6 - B5 - C6 - E6 - D6 - C6 -","D6 - - - D5 - - - D5 - - - D5 - C5 -","B4 - D5 - G5 - - - G5 - - - A5 - B5 -","C6 - B5 - A5 - G5 - A5 - G5 - F5 - E5 -","F5 - E5 - D5 - C5 - C5 - B4 - A4 - G4 -","A4 - C5 - B4 - D5 - C5 - E5 - D5 - F5 -","E5 - - - C5 - - - C5 - - - C6 - B5 -"],"chords":["C","C","G7","G7","C F","F C","F G7","C"]},"hooray":{"title":"Hooray and Up She Rises (sea shanty)","short":"Hooray!","emoji":"🌊","meter":"4/4","bpm":128,"round":false,"melody":["A5! - A5 A5 A5 - A5 A5","A5 - D5 - F5 - A5 -","G5! - G5 G5 G5 - G5 G5","G5 - C5 - E5 - G5 -","A5! - A5 A5 A5 - A5 A5","A5 - B5 - C6 - D6 -","C6 - A5 - G5 - E5 -","D5 - - - D5 - - -","A5! - - - A5 - - A5","A5 - D5 - F5 - A5 -","G5! - - - G5 - - G5","G5 - C5 - E5 - G5 -","A5! - - - A5 - - A5","A5 - B5 - C6 - D6 -","C6 - A5 - G5 - E5 -","D5 - - - D5 - . ."],"chords":["Dm","Dm","C","C","Dm","Dm","C","Dm","Dm","Dm","C","C","Dm","Dm","C","Dm"]},"rowboat":{"title":"Row, Row, Row Your Boat","short":"Row Boat","emoji":"🚣","meter":"6/8","bpm":66,"round":true,"melody":["C5 - - C5 - -","C5 - D5 E5 - -","E5 - D5 E5 - F5","G5 - - - - -","C6 C6 C6 G5 G5 G5","E5 E5 E5 C5 C5 C5","G5 - F5 E5 - D5","C5 - - - - -"],"chords":["C","C","C","C","C","C","G7","C"]}};
+const FREE_EVENTS = {};
+INSTRUMENTS.forEach(ins => { FREE_EVENTS[ins.id] = ins.events; });
+let song = null;   // null = our own tune (the original music)
+
+const CHORD_Q = { "": [0, 4, 7], m: [0, 3, 7], "7": [0, 4, 7, 10], m7: [0, 3, 7, 10], maj7: [0, 4, 7, 11], dim: [0, 3, 6] };
+function parseChord(sym) {
+  const m = /^([A-G])(#|b)?(maj7|m7|m|7|dim)?$/.exec(sym);
+  if (!m) throw new Error("bad chord " + sym);
+  const pc = (SEMI[m[1]] + (m[2] === "#" ? 1 : m[2] === "b" ? -1 : 0) + 12) % 12;
+  const q = CHORD_Q[m[3] || ""];
+  return { pc, tones: q.map(x => (pc + x) % 12) };
+}
+const pcUp = (pc, lo) => lo + (((pc - lo) % 12) + 12) % 12;      // lowest note >= lo with this pitch class
+const isWhite = n => [0, 2, 4, 5, 7, 9, 11].includes(((n % 12) + 12) % 12);
+const inChord = (c, n) => c.tones.includes(((n % 12) + 12) % 12);
+function nearestTone(chord, target) {
+  let best = null;
+  for (const pc of chord.tones) for (const n of [pcUp(pc, target - 6), pcUp(pc, target - 6) + 12]) {
+    if (best === null || Math.abs(n - target) < Math.abs(best - target)) best = n;
+  }
+  return best;
+}
+function triad(chord, around) {   // closed 3-note voicing whose centre is nearest `around`
+  const three = chord.tones.length > 3 ? [chord.tones[0], chord.tones[1], chord.tones[3]] : chord.tones;
+  let best = null, bestD = 1e9;
+  for (let inv = 0; inv < 3; inv++) {
+    const pcs = [three[inv % 3], three[(inv + 1) % 3], three[(inv + 2) % 3]];
+    for (const base of [around - 12, around - 6, around]) {
+      const v = [pcUp(pcs[0], base)];
+      v.push(pcUp(pcs[1], v[0] + 1)); v.push(pcUp(pcs[2], v[1] + 1));
+      const d = Math.abs((v[0] + v[2]) / 2 - around);
+      if (d < bestD) { bestD = d; best = v; }
+    }
+  }
+  return best;
+}
+const dia3 = n => { let k = n, s = 0; while (s < 2) { k++; if (isWhite(k)) s++; } return k; };   // two white keys up
+const sign = x => (x > 0) - (x < 0);
+
+function songEvents(sg) {
+  const six = sg.meter === "6/8";
+  const spb = six ? 12 : 16, beat = six ? 6 : 4, bars = sg.melody.length, steps = bars * spb;
+  // validate everything before anything is generated (a bad song must not half-switch the engine)
+  if (sg.chords.length !== bars) throw new Error(sg.title + ": chord chart length");
+  const chartBars = sg.chords.map(c => c.trim().split(/\s+/).map(parseChord));
+  chartBars.forEach((cs, b) => { if (!Number.isInteger(spb / cs.length)) throw new Error(`${sg.title}: bar ${b + 1} chords`); });
+  sg.melody.forEach((bar, b) => { if (!Number.isInteger(spb / bar.trim().split(/\s+/).length)) throw new Error(`${sg.title}: bar ${b + 1} length`); });
+
+  const segs = [];
+  chartBars.forEach((cs, b) => cs.forEach((c, k) => segs.push({ step: b * spb + k * (spb / cs.length), len: spb / cs.length, c })));
+  const chordAt = s => { let c = segs[0].c; for (const g of segs) if (g.step <= s) c = g.c; return c; };
+  const out = {};
+  INSTRUMENTS.forEach(ins => (out[ins.id] = []));
+  const add = (id, step, len, vel, notes) => out[id].push({ step: step % steps, len, vel, notes });
+
+  // --- the melody ---
+  const mel = [];
+  let last = null;
+  sg.melody.forEach((bar, b) => {
+    const toks = bar.trim().split(/\s+/), res = spb / toks.length;
+    toks.forEach((tok, i) => {
+      const st = b * spb + i * res;
+      if (tok === ".") { last = null; return; }
+      if (tok === "-") { if (last) last.len += res; return; }
+      let vel = st % beat === 0 ? 0.85 : 0.72;
+      if (tok.endsWith("!")) { vel = 1; tok = tok.slice(0, -1); }
+      last = { step: st, len: res, vel, n: midi(tok) };
+      mel.push(last);
+    });
+  });
+  const mNotes = mel.map(e => e.n), mHi = Math.max(...mNotes);
+  const mMid = mNotes.reduce((a, b) => a + b, 0) / mNotes.length;
+  const melodyAt = s => { let m = mel[0]; for (const e of mel) if (e.step <= s) m = e; return m; };
+  const onsetIn = (a, b) => mel.some(e => e.step >= a && e.step < b);
+  const xo = mHi <= 81 ? 12 : 0;     // a real xylophone sounds an octave up; keeps it apart from the trumpet
+
+  // three registers carry the tune: xylophone (high), trumpet (as written), sax (an octave down)
+  let prevM = null, prevH = null;
+  for (const e of mel) {
+    add("xylo", e.step, e.len, Math.min(1, e.vel * 1.15), [e.n + xo]);
+    // long notes die away on a xylophone, so roll them like a real player would
+    if (e.len >= beat * 2) for (let k = e.step + beat; k < e.step + e.len; k += beat) add("xylo", k, beat, 0.38, [e.n + xo]);
+    add("trumpet", e.step, e.len, e.vel * 0.9, [e.n]);
+    add("sax", e.step, e.len, e.vel * 0.6, [e.n - 12]);
+    if (sg.round) continue;   // rounds: the flute sings the tune as a canon (below)
+    // flute: a sweet harmony above that keeps the tune's up-and-down shape and prefers chord notes on the beat
+    const c = chordAt(e.step), strong = e.step % beat === 0;
+    const cand = new Set([dia3(e.n)]);
+    for (let k = 3; k <= 9; k++) if (inChord(c, e.n + k)) cand.add(e.n + k);
+    let best = null, bestS = 1e9;
+    for (const h of cand) {
+      let sc = Math.abs(h - e.n - 4) * 0.35 + (strong && !inChord(c, h) ? 3 : 0);
+      if (prevM !== null) { const md = sign(e.n - prevM), hd = sign(h - prevH); if (md !== hd) sc += md === 0 || hd === 0 ? 1 : 2.5; }
+      if (sc < bestS) { bestS = sc; best = h; }
+    }
+    prevM = e.n; prevH = best;
+    add("flute", e.step, e.len, e.vel * 0.65, [best]);
+  }
+  if (sg.round) {   // Frère Jacques / Row Your Boat are rounds: the flute comes in 2 bars later
+    for (const e of mel) add("flute", e.step + 2 * spb, e.len, e.vel * 0.7, [e.n + (mHi <= 81 ? 12 : 0)]);
+  }
+
+  // violin: a slow counter-line under the tune (a sixth below, on chord notes, moving smoothly)
+  let vio = null;
+  for (let s = 0; s < steps; s += spb / 2) {
+    const c = chordAt(s), m = melodyAt(s).n;
+    const target = vio === null ? m - 9 : (m - 9) * 0.5 + vio * 0.5;
+    let v = nearestTone(c, target);
+    while (v > m - 3) v -= 12;
+    while (v < 60) v += 12;
+    if (v > m - 3 && v - 12 >= 55) v -= 12;
+    if (vio !== null && v === vio && out.violin.length) { out.violin[out.violin.length - 1].len += spb / 2; continue; }
+    vio = v; add("violin", s, spb / 2, 0.6, [v]);
+  }
+
+  // --- accompaniment, bar by bar ---
+  const busy = sg.bpm < 116;                 // fast songs get a lighter groove
+  const banjoAround = mMid >= 74 ? 64 : 79;  // keep the banjo out of the tune's way
+  let pno = 66;
+  for (let b = 0; b < bars; b++) {
+    const s0 = b * spb, phraseEnd = b % 4 === 3;
+    const cA = chordAt(s0), cB = chordAt(s0 + spb / 2);
+    const root = c => pcUp(c.pc, 43), fifth = c => { const f = root(c) + 7; return f > 55 ? f - 12 : f; };
+    const pv = (c) => { const t = triad(c, pno); pno = (t[0] + t[2]) / 2; return t; };
+    const gtr = c => { const r = pcUp(c.pc, 40); return [r, r + 7, r + 12, pcUp(c.tones[1], r + 12), r + 19]; };
+    const arp = c => triad(c, banjoAround);
+    if (!six) {
+      add("drum", s0, 1, 1, []); add("drum", s0 + 8, 1, 0.8, []);
+      if (phraseEnd) { add("drum", s0 + 12, 1, 0.6, []); add("drum", s0 + 14, 1, 0.75, []); }
+      for (let i = 0; i < 16; i += busy ? 1 : 2) add("brush", s0 + i, 1, i % 8 === 4 ? 1 : i % 2 ? 0.45 : 0.75, []);
+      for (let i = 0; i < 16; i += 2) add("shaker", s0 + i, 1, i % 4 === 2 ? 0.75 : 0.45, []);
+      add("clap", s0 + 4, 1, 0.75, []); add("clap", s0 + 12, 1, 0.75, []);
+      if (phraseEnd) add("clap", s0 + 14, 1, 0.45, []);
+      add("tuba", s0, 3, 0.8, [root(cA)]); add("tuba", s0 + 8, 3, 0.7, [cA === cB ? fifth(cA) : root(cB)]);
+      add("piano", s0 + 4, 3, 0.7, pv(cA)); add("piano", s0 + 12, 3, 0.7, pv(cB));
+      if (busy) for (let i = 0; i < 8; i++) { const a = arp(i < 4 ? cA : cB); add("banjo", s0 + i * 2, 2, i === 0 ? 1 : 0.7, [a[[0, 1, 2, 0, 1, 2, 0, 1][i]]]); }
+      else for (let i = 0; i < 4; i++) { const a = arp(i < 2 ? cA : cB); add("banjo", s0 + i * 4, 4, i === 0 ? 1 : 0.7, [a[[0, 1, 2, 1][i]]]); }
+      for (const o of [2, 6, 10, 14]) add("guitar", s0 + o, 1, 0.55, gtr(o < 8 ? cA : cB));
+      const hi = arp(cB).map(n => pcUp(n % 12, 79)).sort((x, y) => x - y); hi.push(hi[0] + 12);
+      hi.forEach((n, k) => add("glock", s0 + 8 + k * 2, 2, 0.75, [n]));
+    } else {
+      // 6/8: two big rocking beats per bar, long-short lilt
+      add("drum", s0, 1, 1, []); add("drum", s0 + 6, 1, 0.75, []);
+      if (phraseEnd) add("drum", s0 + 10, 1, 0.6, []);
+      for (const [o, v] of [[0, 1], [4, 0.5], [6, 0.85], [10, 0.5]]) add("brush", s0 + o, 1, v, []);
+      add("shaker", s0 + 4, 1, 0.7, []); add("shaker", s0 + 10, 1, 0.7, []);
+      add("clap", s0 + 6, 1, 0.75, []);
+      if (phraseEnd) add("clap", s0 + 10, 1, 0.45, []);
+      add("tuba", s0, 4, 0.8, [root(cA)]); add("tuba", s0 + 6, 4, 0.7, [cA === cB ? fifth(cA) : root(cB)]);
+      for (const o of [2, 4]) add("piano", s0 + o, 2, 0.6, pv(cA));
+      for (const o of [8, 10]) add("piano", s0 + o, 2, 0.6, pv(cB));
+      [[0, 0, 4], [4, 1, 2], [6, 2, 4], [10, 1, 2]].forEach(([o, k, l], i) => { const a = arp(o < 6 ? cA : cB); add("banjo", s0 + o, l, i % 2 ? 0.65 : 1, [a[k]]); });
+      add("guitar", s0, 5, 0.6, gtr(cA)); add("guitar", s0 + 6, 5, 0.6, gtr(cB));
+      const hi = arp(cB).map(n => pcUp(n % 12, 79)).sort((x, y) => x - y);
+      hi.forEach((n, k) => add("glock", s0 + 6 + k * 2, 2, 0.75, [n]));
+    }
+    // bell: a ding at the start of every 2 bars, on the chord note nearest G5
+    add("bell", s0, beat, b % 2 === 0 ? 1 : 0.5, [nearestTone(cA, 79)]);
+    // whistle / horn: the classic "toot - tooooot" at each phrase end, plus a soft toot where the tune holds a long note
+    const wc = whistleChord(cB), h = spb / 2;
+    if (phraseEnd) { add("whistle", s0 + h, six ? 2 : 2, 0.8, wc); add("whistle", s0 + h + (six ? 3 : 3), six ? 3 : 5, 0.9, wc); }
+    else if (b % 4 === 1 && !onsetIn(s0 + h, s0 + spb)) add("whistle", s0 + h, six ? 3 : 4, 0.6, wc);
+  }
+  return { events: out, steps, spb, beat };
+}
+function whistleChord(c) { return c.tones.slice(0, 3).map(pc => pcUp(pc, 67)).sort((a, b) => a - b); }
+function whistleNotesAt(s) {
+  if (!song) return CH.whistle[Math.floor(s / 16)].split("+").map(midi);
+  const g = song._arr;
+  const b = Math.floor(s / g.spb), cs = song.chords[b].trim().split(/\s+/);
+  return whistleChord(parseChord(cs[(s % g.spb) >= g.spb / 2 ? cs.length - 1 : 0]));
+}
+
+// give every instrument a fresh output bus; the old one fades so held notes from the last song don't ring on
+function swapBuses() {
+  const now = ctx.currentTime;
+  for (const ins of INSTRUMENTS) {
+    const old = ins.out;
+    old.gain.cancelScheduledValues(now);
+    old.gain.setValueAtTime(old.gain.value, now);
+    old.gain.linearRampToValueAtTime(0, now + 0.06);
+    setTimeout(() => old.disconnect(), 400);
+    ins.out = ctx.createGain(); ins.out.gain.value = ins.active ? 1 : 0;
+    ins.out.connect(dryBus);
+    const send = ctx.createGain(); send.gain.value = ins.send;
+    ins.out.connect(send).connect(reverb);
+  }
+}
+
+let lastSongAt = -1e9;
+function setSong(id) {
+  const next = id ? SONGS[id] : null;
+  if (next === song) return;                       // re-tapping the current song does nothing
+  if (next && !next._arr) next._arr = songEvents(next);   // throws before anything changes if a song is bad
+  const a = next ? next._arr : null;
+  const evs = INSTRUMENTS.map(ins => a ? a.events[ins.id] : FREE_EVENTS[ins.id]);
+  const n = a ? a.steps : 64;
+  const by = evs.map(list => { const arr = Array.from({ length: n }, () => []); for (const ev of list) arr[ev.step].push(ev); return arr; });
+  song = next;
+  STEPS = n; SPB = a ? a.spb : 16; BEAT = a ? a.beat : 4;
+  INSTRUMENTS.forEach((ins, i) => { ins.events = evs[i]; ins.byStep = by[i]; });
+  baseBpm = song ? song.bpm : 108;
+  bpm = baseBpm * tempoScale;
+  step = 0;
+  if (running && ctx) {
+    swapBuses();
+    nextTime = Math.max(nextTime, ctx.currentTime + 0.08);   // a clean restart from the top
+    visualQ = visualQ.filter(v => v.beat === undefined && v.t <= ctx.currentTime + 0.01);
+  } else stoppedAt = -1;   // next start begins at the top, not on the old beat grid
+  beatEls.forEach((e, k) => { e.style.display = k < SPB / BEAT ? "" : "none"; });
+  document.querySelectorAll(".song").forEach(b => b.setAttribute("aria-pressed", String((b.dataset.song || null) === (id || null))));
+  showSongToast(song ? song.emoji : VEHICLE_EMOJI, song ? song.title : VEHICLE_TUNE);
+}
+// picking a song should always make the song audible: bring in the tune (and a beat if nothing is playing)
+function pickSong(id) {
+  const now = performance.now();
+  if (now - lastSongAt < 300) return;   // toddler-mash guard
+  lastSongAt = now;
+  unlock();
+  setSong(id || null);
+  if (!id) return;
+  const byId = k => INSTRUMENTS.find(i => i.id === k);
+  const nothing = !INSTRUMENTS.some(i => i.active);
+  if (!["xylo", "trumpet", "sax"].some(k => byId(k).active)) setActive(byId("xylo"), true);
+  if (nothing) { setActive(byId("drum"), true); setActive(byId("tuba"), true); }
+}
+let toastTimer = null;
+function showSongToast(emoji, title) {
+  const t = document.getElementById("songToast");
+  if (!t) return;
+  t.innerHTML = `<b>${emoji}</b><span>${title}</span>`;
+  t.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove("show"), 1700);
+}
+
+/* =====================================================================
+   Transport / scheduler (look-ahead scheduling, timer in a Worker so it
+   keeps ticking in background tabs)
+   ===================================================================== */
+let bpm = 108, baseBpm = 108, tempoScale = 1, running = false, step = 0, nextTime = 0, stoppedAt = -1;
+const LOOKAHEAD = 0.12;
+let visualQ = [];
+const stepDur = () => 60 / bpm / BEAT;   // bpm counts quarter notes (4/4) or dotted quarters (6/8)
+
+function scheduleStep(s, t) {
+  const sd = stepDur(), show = !document.hidden;   // no visuals pile up in background tabs
+  for (const ins of INSTRUMENTS) {
+    if (!ins.active) continue;
+    for (const ev of ins.byStep[s]) {
+      ins.play(t, ev, ins.out, sd);
+      if (show) visualQ.push({ t, ins, ev });
+    }
+  }
+  if (show && s % BEAT === 0) visualQ.push({ t, beat: (s % SPB) / BEAT });
+}
+function tick() {
+  if (!running || !ctx) return;
+  // if the tab was frozen for a long time, don't try to catch up
+  if (nextTime < ctx.currentTime - 0.25) nextTime = ctx.currentTime + 0.05;
+  while (nextTime < ctx.currentTime + LOOKAHEAD) {
+    scheduleStep(step, nextTime);
+    nextTime += stepDur();
+    step = (step + 1) % STEPS;
+  }
+}
+let timer = null;
+try {
+  const src = "let id=null;onmessage=e=>{if(e.data==='start'){if(!id)id=setInterval(()=>postMessage(0),25)}else{clearInterval(id);id=null}}";
+  const w = new Worker(URL.createObjectURL(new Blob([src], { type: "text/javascript" })));
+  w.onmessage = tick;
+  timer = { start: () => w.postMessage("start"), stop: () => w.postMessage("stop") };
+} catch (e) {
+  let id = null;
+  timer = { start: () => { if (!id) id = setInterval(tick, 25); }, stop: () => { clearInterval(id); id = null; } };
+}
+
+function startTransport() {
+  if (running) return;
+  running = true;
+  const now = ctx.currentTime;
+  if (stoppedAt >= 0 && now - stoppedAt < 0.4) {
+    // quick off -> on (a double tap on the only playing button): stay on the old beat grid
+    while (nextTime < now + 0.02) { nextTime += stepDur(); step = (step + 1) % STEPS; }
+  } else {
+    step = 0; nextTime = now + 0.06;
+  }
+  timer.start();
+  // deferred so a batch of setActive() calls ("Everyone!") all land before step 0 is scheduled
+  queueMicrotask(tick);
+  wakeLock(true);
+}
+function stopTransport() {
+  running = false; timer.stop();
+  stoppedAt = ctx.currentTime;
+  visualQ = visualQ.filter(v => v.beat === undefined);
+  setBeat(-1);
+  wakeLock(false);
+}
+
+/* =====================================================================
+   Toggling instruments
+   ===================================================================== */
+function setActive(ins, on) {
+  if (ins.active === on) return;
+  initAudio();
+  if (ctx.state !== "running") ctx.resume();
+  ins.active = on;
+  lastInteraction = performance.now();
+  const now = ctx.currentTime, p = ins.out.gain;
+  p.cancelScheduledValues(now);
+  if (on) {
+    p.setValueAtTime(1, now);
+    if (!running) startTransport();
+    pickup(ins);
+  } else {
+    p.setValueAtTime(p.value, now);
+    p.linearRampToValueAtTime(0, now + 0.12);
+    visualQ = visualQ.filter(v => v.ins !== ins);
+  }
+  ins.btn.setAttribute("aria-pressed", on);
+  paintPart(ins.part, on ? ins.color : null);
+  if (ins.onToggle) ins.onToggle(on);
+  if (on && muted) { muteBtn.classList.add("nudge"); setTimeout(() => muteBtn.classList.remove("nudge"), 950); }
+  if (!INSTRUMENTS.some(i => i.active)) stopTransport();
+}
+// Instant feedback: if a newly pressed part has nothing to play for a while,
+// join a held note mid-way (sustained instruments) or give one whistle hoot on the next beat.
+// `step`/`nextTime` always point at the first step not yet scheduled.
+function pickup(ins) {
+  const s = step, sd = stepDur();
+  let d = 0;
+  while (d < STEPS && ins.byStep[(s + d) % STEPS].length === 0) d++;
+  if (d <= 6) return;
+  let t = nextTime, ev = null;
+  if (ins.sustain) {
+    const held = ins.events.find(e => e.step < s && s < e.step + e.len);
+    if (held && held.step + held.len - s >= 2) ev = { ...held, step: s, len: held.step + held.len - s };
+  } else if (ins === WHISTLE) {
+    const ahead = (BEAT - (s % BEAT)) % BEAT, at = (s + ahead) % STEPS;
+    t += ahead * sd;
+    ev = { step: at, len: 6, vel: 0.75, notes: whistleNotesAt(at) };
+  }
+  if (!ev) return;
+  ins.play(t, ev, ins.out, sd);
+  visualQ.push({ t, ins, ev });
+}
+
+/* =====================================================================
+   Build the button pads
+   ===================================================================== */
+const padL = document.getElementById("padL"), padR = document.getElementById("padR");
+const keyMap = {};
+function darken(hex, amt) {
+  const n = parseInt(hex.slice(1), 16);
+  const r = Math.round(((n >> 16) & 255) * (1 - amt)), g = Math.round(((n >> 8) & 255) * (1 - amt)), b = Math.round((n & 255) * (1 - amt));
+  return `rgb(${r},${g},${b})`;
+}
+function lighten(hex, amt) {
+  const n = parseInt(hex.slice(1), 16);
+  const f = c => Math.round(c + (255 - c) * amt);
+  return `rgb(${f((n >> 16) & 255)},${f((n >> 8) & 255)},${f(n & 255)})`;
+}
+// Newer emoji (🪈 🪇 🪘) show as empty boxes on older tablets: a real colour emoji has coloured pixels
+function emojiWorks(ch) {
+  try {
+    const c = document.createElement("canvas"); c.width = c.height = 32;
+    const g = c.getContext("2d", { willReadFrequently: true });
+    g.textBaseline = "middle"; g.textAlign = "center"; g.font = "26px sans-serif";
+    g.fillText(ch, 16, 16);
+    const d = g.getImageData(0, 0, 32, 32).data;
+    for (let i = 0; i < d.length; i += 4) {
+      if (d[i + 3] > 50 && (Math.abs(d[i] - d[i + 1]) > 20 || Math.abs(d[i + 1] - d[i + 2]) > 20)) return true;
+    }
+    return false;
+  } catch (e) { return true; }
+}
+
+function toggle(ins) {
+  const now = performance.now();
+  if (now - (ins.lastToggle || 0) < 250) return;   // ignore toddler double-taps
+  ins.lastToggle = now;
+  unlock();
+  setActive(ins, !ins.active);
+}
+
+// Pads toggle on release (like real buttons): a swipe that starts on a pad scrolls instead,
+// and several fingers can press different pads at the same time.
+const presses = new Map();
+const MOVE_SLOP = 14;
+function endPress(e, commit) {
+  const p = presses.get(e.pointerId);
+  if (!p) return;
+  presses.delete(e.pointerId);
+  p.ins.btn.classList.remove("down");
+  if (commit && Math.hypot(e.clientX - p.x, e.clientY - p.y) <= MOVE_SLOP) toggle(p.ins);
+}
+window.addEventListener("pointerup", e => endPress(e, true));
+window.addEventListener("pointercancel", e => endPress(e, false));
+window.addEventListener("pointermove", e => {
+  const p = presses.get(e.pointerId);
+  if (p && Math.hypot(e.clientX - p.x, e.clientY - p.y) > MOVE_SLOP) endPress(e, false);
+});
+let lastSpaceAt = 0;
+
+INSTRUMENTS.forEach((ins, i) => {
+  const b = document.createElement("button");
+  b.className = "btn";
+  b.style.setProperty("--c", ins.color);
+  b.style.setProperty("--c-dark", darken(ins.color, 0.45));
+  b.style.setProperty("--c-hi", lighten(ins.color, 0.3));
+  b.style.setProperty("--c-lo", darken(ins.color, 0.22));
+  if (ins.onToggle) b.classList.add("special");
+  b.setAttribute("aria-pressed", "false");
+  b.setAttribute("aria-label", ins.name);
+  const icon = ins.fallback && !emojiWorks(ins.emoji) ? ins.fallback : ins.emoji;
+  b.innerHTML = `<span class="key">${ins.key.toUpperCase()}</span><span class="ico">${icon}</span><span class="lbl">${ins.name}</span><span class="led"></span><span class="ring"></span>${ins.onToggle ? '<span class="spark">✨</span>' : ""}`;
+  b.addEventListener("pointerdown", e => {
+    if (e.button !== 0) return;
+    presses.set(e.pointerId, { ins, x: e.clientX, y: e.clientY });
+    b.classList.add("down");
+    if (e.pointerType === "mouse") unlock();
+  });
+  // keyboard activation (Enter on a focused pad) arrives as a click with detail 0
+  b.addEventListener("click", e => { if (e.detail === 0 && performance.now() - lastSpaceAt > 600) toggle(ins); });
+  b.addEventListener("contextmenu", e => e.preventDefault());
+  ins.btn = b;
+  ins.ring = b.querySelector(".ring");
+  ins.light = lighten(ins.color, 0.35);
+  keyMap[ins.key] = ins;
+  (i < 8 ? padL : padR).appendChild(b);
+});
+
+document.getElementById("allBtn").addEventListener("click", () => { unlock(); INSTRUMENTS.forEach(i => setActive(i, true)); });
+document.getElementById("stopBtn").addEventListener("click", () => { unlock(); INSTRUMENTS.forEach(i => setActive(i, false)); });
+document.getElementById("tempo").addEventListener("input", e => { tempoScale = Number(e.target.value) / 108; bpm = baseBpm * tempoScale; });
+
+/* ---------- song picker (console chips + a compact strip on the screen for phones) ---------- */
+const VEHICLE_SONGS = ["twinkle", "jacques", "joy"];
+const VEHICLE_EMOJI = "✈️", VEHICLE_TUNE = "Our airplane tune";
+function buildSongPicker(box, compact) {
+  if (!box) return;
+  const mk = (id, emo, label, title) => {
+    const b = document.createElement("button");
+    b.className = "song"; b.dataset.song = id; b.title = title; b.setAttribute("aria-label", title);
+    b.setAttribute("aria-pressed", String(!id));
+    b.innerHTML = `<b>${emo}</b>` + (compact ? "" : `<span>${label}</span>`);
+    b.addEventListener("click", () => pickSong(id));
+    box.appendChild(b);
+  };
+  mk("", VEHICLE_EMOJI, "Our tune", VEHICLE_TUNE);
+  VEHICLE_SONGS.forEach(id => { const g = SONGS[id]; if (g) mk(id, g.emoji, g.short, g.title); });
+}
+buildSongPicker(document.getElementById("songs"), false);
+buildSongPicker(document.getElementById("songsTv"), true);
+{ const sl = document.querySelector(".card .songline"); if (sl) sl.textContent = "🎵 Songs to try: " + VEHICLE_SONGS.map(id => SONGS[id].emoji).join(" "); }
+
+window.addEventListener("keydown", e => {
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.target instanceof HTMLInputElement) return;
+  const k = e.key.toLowerCase();
+  if (k === " " && e.target.closest && e.target.closest(".song")) return;   // Space presses a focused song chip
+  if (k === " ") {
+    e.preventDefault(); lastSpaceAt = performance.now();
+    if (!e.repeat) { unlock(); INSTRUMENTS.forEach(i => setActive(i, false)); }
+    return;
+  }
+  if (k === "s" && !e.repeat) {
+    e.preventDefault(); unlock();
+    const ids = [null, ...VEHICLE_SONGS], i = ids.indexOf(song ? Object.keys(SONGS).find(k2 => SONGS[k2] === song) : null);
+    const nextId = ids[(i + 1) % ids.length];
+    lastSongAt = 0; pickSong(nextId);
+    if (document.activeElement && document.activeElement.closest && document.activeElement.closest("#songs")) {
+      const chip = document.querySelector(`#songs .song[data-song="${nextId || ""}"]`); if (chip) chip.focus();
+    }
+    return;
+  }
+  const ins = keyMap[k];
+  if (ins) {
+    e.preventDefault();
+    if (e.repeat) return;
+    unlock(); setActive(ins, !ins.active);
+    ins.btn.classList.add("down"); setTimeout(() => ins.btn.classList.remove("down"), 120);
+  }
+});
+
+/* ---------- audio unlock / interruptions ---------- */
+const overlay = document.getElementById("overlay"), overlayMsg = document.getElementById("overlayMsg");
+let firstStart = true;
+function unlock() {
+  initAudio();
+  if (ctx.state !== "running") ctx.resume();
+  if (firstStart) { firstStart = false; overlay.classList.add("gone"); }
+}
+// Touch pointerdown is not a "user activation", so also resume audio on the events that are.
+["pointerup", "touchend", "click", "keydown"].forEach(type =>
+  document.addEventListener(type, () => { if (ctx && ctx.state !== "running") ctx.resume(); }, { capture: true, passive: true }));
+overlay.addEventListener("click", e => {
+  const wasFirst = firstStart;
+  unlock();
+  overlay.classList.add("gone");
+  if (wasFirst && !e.target.closest(".card")) {   // a first tap outside the card also presses the button under the finger
+    const under = document.elementFromPoint(e.clientX, e.clientY);
+    const btn = under && under.closest(".btn");
+    const ins = btn && INSTRUMENTS.find(i => i.btn === btn);
+    if (ins) toggle(ins);
+    else if (under && under.closest(".song")) under.closest(".song").click();
+  }
+});
+function onAudioState() {
+  if (ctx.state === "running") { if (!firstStart) overlay.classList.add("gone"); }
+  else if (INSTRUMENTS.some(i => i.active) && !document.hidden) {
+    overlayMsg.textContent = "✈️ Tap to keep the music going!";
+    overlay.classList.add("resume");
+    overlay.classList.remove("gone");
+  }
+}
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) { visualQ = []; whistleSteam.length = 0; return; }
+  if (ctx && ctx.state !== "running") { ctx.resume(); onAudioState(); }
+  if (running) wakeLock(true);
+});
+
+/* =====================================================================
+   Scene: SVG helpers, wheels, scenery
+   ===================================================================== */
+const NS = "http://www.w3.org/2000/svg";
+function el(tag, attrs, parent) {
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+function rng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const byId = id => document.getElementById(id);
+const f1 = x => +x.toFixed(1);
+
+// landing-gear wheel: fat tyre, painted hub, tread marks and bolts that spin
+function makeTire(parent, cx, cy, r) {
+  const g = el("g", {}, parent);
+  el("circle", { cx, cy, r, fill: "#27304d", stroke: "#1b2440", "stroke-width": 4 }, g);
+  el("circle", { cx, cy, r: r * 0.62, class: "part", "data-part": "wheels" }, g);
+  el("circle", { cx, cy, r: r * 0.62, fill: "url(#wheelShade)", "pointer-events": "none" }, g);
+  const spin = el("g", {}, g);
+  for (let k = 0; k < 8; k++) {
+    const a = (k / 8) * Math.PI * 2, c = Math.cos(a), s = Math.sin(a);
+    el("line", { x1: f1(cx + c * r * 0.76), y1: f1(cy + s * r * 0.76), x2: f1(cx + c * r * 0.9), y2: f1(cy + s * r * 0.9), stroke: "#56628c", "stroke-width": 3.5, "stroke-linecap": "round" }, spin);
+  }
+  for (let k = 0; k < 5; k++) {
+    const a = (k / 5) * Math.PI * 2;
+    el("circle", { cx: f1(cx + Math.cos(a) * r * 0.38), cy: f1(cy + Math.sin(a) * r * 0.38), r: 2.6, class: "rivet" }, spin);
+  }
+  el("circle", { cx, cy, r: r * 0.2, class: "gold" }, spin);
+  el("circle", { cx, cy, r: r * 0.07, class: "ink" }, spin);
+  return { spin, cx, cy, r };
+}
+const wheels = [makeTire(byId("wheelFar"), 734, 384, 25), makeTire(byId("wheelNear"), 706, 392, 30)];
+
+// cabin windows (plus their night glow)
+{
+  const wg = byId("windows"), glow = byId("winGlow");
+  for (let x = 340; x <= 676; x += 48) {
+    el("circle", { cx: x, cy: 255, r: 12, class: "glass" }, wg);
+    el("circle", { cx: x - 4, cy: 251, r: 3, fill: "#fff", opacity: 0.8 }, wg);
+    el("circle", { cx: x, cy: 255, r: 10, fill: "#ffd66b" }, glow);
+  }
+}
+
+// rivets
+function rivetRow(gid, x1, y1, x2, y2, n, skip) {
+  const g = byId(gid);
+  for (let i = 0; i < n; i++) {
+    const k = n === 1 ? 0 : i / (n - 1), x = x1 + (x2 - x1) * k, y = y1 + (y2 - y1) * k;
+    if (skip && skip(x, y)) continue;
+    el("circle", { cx: x.toFixed(1), cy: y.toFixed(1), r: 2.6, class: "rivet" }, g);
+  }
+}
+rivetRow("rivetsF", 310, 213, 452, 209, 7);
+rivetRow("rivetsF", 306, 318, 424, 321, 6);
+rivetRow("rivetsF", 662, 322, 764, 319, 5);
+rivetRow("rivetsTail", 132, 221, 226, 216, 5);
+rivetRow("rivetsW", 452, 309, 620, 312, 8);
+
+// ---------- the land far below: 1000-wide tiles drawn 3x so they scroll seamlessly ----------
+function tile(group, specs) {
+  for (const ox of [-1000, 0, 1000]) {
+    const g = el("g", { transform: `translate(${ox} 0)` }, group);
+    for (const [tag, a] of specs) el(tag, a, g);
+  }
+}
+// a row of patchwork fields, slanted a little for perspective
+function fieldRow(specs, r, y0, y1, skew, palette, minW, maxW, hedge, hw) {
+  const cuts = [0];
+  for (let x = minW + r() * (maxW - minW); x < 1000 - minW; x += minW + r() * (maxW - minW)) cuts.push(f1(x));
+  cuts.push(1000);
+  for (let i = 0; i < cuts.length - 1; i++) {
+    const a = cuts[i], b = cuts[i + 1];
+    specs.push(["path", { d: `M${a} ${y1} L${b} ${y1} L${f1(b + skew)} ${y0} L${f1(a + skew)} ${y0} Z`, fill: palette[(r() * palette.length) | 0], stroke: hedge, "stroke-width": hw, "stroke-linejoin": "round" }]);
+    if (r() < 0.45) {   // crop rows
+      let d = "";
+      for (let k = 1; k < 4; k++) { const x = a + ((b - a) * k) / 4; d += `M${f1(x)} ${y1 - 1.5} L${f1(x + skew)} ${y0 + 1.5} `; }
+      specs.push(["path", { d, stroke: "#1b4a2a", "stroke-opacity": 0.12, "stroke-width": hw + 0.6, fill: "none" }]);
+    }
+  }
+}
+function hills(group, seed, base, minH, maxH, n, fill) {
+  const r = rng(seed);
+  let d = `M0 ${base}`;
+  for (let i = 0; i < n; i++) {
+    const x0 = (i * 1000) / n, w = 1000 / n, h = minH + (maxH - minH) * r();
+    d += ` C${f1(x0 + w * 0.22)} ${f1(base - h * 1.33)} ${f1(x0 + w * 0.78)} ${f1(base - h * 1.33)} ${f1(x0 + w)} ${base}`;
+  }
+  d += ` L1000 ${base + 40} L0 ${base + 40} Z`;
+  for (const ox of [0, 1000]) el("path", { d, fill, transform: `translate(${ox} 0)` }, group);
+}
+hills(byId("farHills"), 3, 392, 16, 38, 6, "#a9c8ee");
+hills(byId("farHills"), 9, 395, 8, 22, 9, "#94b9e4");
+
+const riverY = x => 474 + 11 * Math.sin((x / 500) * Math.PI * 2 + 0.8);
+const roadY = x => 451 + 3 * Math.sin((x / 1000) * Math.PI * 4);
+{
+  const r = rng(31), far = [], near = [], lf = [], ln = [];
+  const twinkle = () => `animation-delay:${(r() * 3).toFixed(2)}s;animation-duration:${(1.4 + r() * 2.2).toFixed(2)}s`;
+  const farP = ["#a9d98f", "#bfe196", "#96cf8d", "#d9e7a0", "#a2d6a0", "#e6dfa2"];
+  const nearP = ["#6dbb63", "#8fcc6a", "#5aa95c", "#c8dc78", "#e2cf7c", "#7cc070", "#9fd47a"];
+
+  far.push(["rect", { x: 0, y: 388, width: 1000, height: 54, fill: "#9fd28c" }]);
+  fieldRow(far, r, 390, 403, 5, farP, 34, 80, "#86c07f", 1);
+  fieldRow(far, r, 403, 420, 7, farP, 44, 100, "#7fb978", 1.2);
+  fieldRow(far, r, 420, 442, 9, farP, 56, 124, "#78b473", 1.4);
+  for (const cx of [240, 700]) {   // tiny far-away villages
+    const hs = [];
+    for (let i = 0; i < 7; i++) hs.push({ x: cx + (r() - 0.5) * 80, y: 400 + r() * 36, w: 5 + r() * 3, h: 4 + r() * 2 });
+    hs.sort((a, b) => a.y - b.y).forEach(({ x, y, w, h }) => {
+      far.push(["rect", { x: f1(x), y: f1(y - h), width: f1(w), height: f1(h), fill: "#fff3e0" }]);
+      far.push(["path", { d: `M${f1(x - 1)} ${f1(y - h)} L${f1(x + w / 2)} ${f1(y - h - 3.5)} L${f1(x + w + 1)} ${f1(y - h)} Z`, fill: r() < 0.6 ? "#e0584a" : "#5d7fd6" }]);
+      lf.push(["circle", { cx: f1(x + w / 2), cy: f1(y - h / 2), r: 1.5, class: "tlight", style: twinkle() }]);
+    });
+  }
+
+  near.push(["rect", { x: 0, y: 438, width: 1000, height: 82, fill: "#79c46c" }]);
+  fieldRow(near, r, 440, 462, 12, nearP, 70, 150, "#4f9a55", 1.8);
+  fieldRow(near, r, 462, 489, 16, nearP, 90, 180, "#4a9350", 2);
+  fieldRow(near, r, 489, 520, 20, nearP, 110, 220, "#468e4c", 2.2);
+  let road = "", top = "", bot = "", mid = "";
+  for (let x = 0; x <= 1000; x += 20) {
+    const L = x ? "L" : "M";
+    road += `${L}${x} ${f1(roadY(x))} `;
+    top += `${L}${x} ${f1(riverY(x) - 6)} `;
+    mid += `${L}${x} ${f1(riverY(x) - 1)} `;
+  }
+  for (let x = 1000; x >= 0; x -= 20) bot += `L${x} ${f1(riverY(x) + 6)} `;
+  near.push(["path", { d: road, stroke: "#8a7d62", "stroke-width": 5.5, fill: "none" }]);
+  near.push(["path", { d: road, stroke: "#f1e6c8", "stroke-width": 3, fill: "none" }]);
+  near.push(["path", { d: top + bot + "Z", fill: "#5fb2ec", stroke: "#3f8fd2", "stroke-width": 2 }]);
+  near.push(["path", { d: mid, stroke: "#c8ecff", "stroke-width": 2, fill: "none", "stroke-dasharray": "16 22", "stroke-linecap": "round" }]);
+  for (let i = 0; i < 60; i++) {   // round little trees, bigger when nearer
+    const x = r() * 1000, y = 443 + r() * 74, s = 0.7 + ((y - 440) / 80) * 0.6 + r() * 0.3;
+    if (Math.abs(y - riverY(x)) < 12 || Math.abs(y - roadY(x)) < 7) continue;
+    near.push(["ellipse", { cx: f1(x + s), cy: f1(y + 1.5 * s), rx: f1(5 * s), ry: f1(1.8 * s), fill: "#1b4a2a", opacity: 0.2 }]);
+    near.push(["circle", { cx: f1(x), cy: f1(y - 3 * s), r: f1(4.6 * s), fill: "#3a8a4a", stroke: "#2a6a38", "stroke-width": 1 }]);
+    near.push(["circle", { cx: f1(x - 1.4 * s), cy: f1(y - 4.6 * s), r: f1(2.1 * s), fill: "#5fb067" }]);
+  }
+  const roofs = ["#e0584a", "#f08a3c", "#5d7fd6", "#e0584a", "#a35cc9"];
+  for (const cx of [150, 520, 840]) {   // little towns along the road and by the river
+    const hs = [];
+    for (let i = 0; i < 9; i++) {
+      const x = cx + (r() - 0.5) * 130, byRiver = r() < 0.45;
+      const y = byRiver ? riverY(x) + 17 + r() * 14 : roadY(x) - 3;
+      hs.push({ x, y, w: 11 + r() * 5, h: 8 + r() * 3, roof: roofs[(r() * roofs.length) | 0] });
+    }
+    hs.push({ x: cx + 8, y: roadY(cx + 8) - 3, w: 12, h: 13, roof: "#e0584a", church: true });
+    hs.sort((a, b) => a.y - b.y).forEach(({ x, y, w, h, roof, church }) => {
+      const l = x - w / 2;
+      near.push(["rect", { x: f1(l), y: f1(y - h), width: f1(w), height: f1(h), fill: "#fff6e6", stroke: "#1b2440", "stroke-width": 1.2 }]);
+      if (church) {
+        near.push(["rect", { x: f1(x - 3), y: f1(y - h - 10), width: 6, height: 10, fill: "#fff6e6", stroke: "#1b2440", "stroke-width": 1.2 }]);
+        near.push(["path", { d: `M${f1(x - 4)} ${f1(y - h - 10)} L${f1(x)} ${f1(y - h - 21)} L${f1(x + 4)} ${f1(y - h - 10)} Z`, fill: roof, stroke: "#1b2440", "stroke-width": 1.2, "stroke-linejoin": "round" }]);
+      }
+      near.push(["path", { d: `M${f1(l - 1.5)} ${f1(y - h)} L${f1(x)} ${f1(y - h - 6)} L${f1(l + w + 1.5)} ${f1(y - h)} Z`, fill: roof, stroke: "#1b2440", "stroke-width": 1.2, "stroke-linejoin": "round" }]);
+      near.push(["rect", { x: f1(x - 1.6), y: f1(y - h + 2.5), width: 3.2, height: 3.2, fill: "#7aa7d9" }]);
+      ln.push(["circle", { cx: f1(x), cy: f1(y - h / 2), r: 6, fill: "url(#glow)", opacity: 0.55 }]);
+      ln.push(["circle", { cx: f1(x), cy: f1(y - h + 4), r: 2, class: "tlight", style: twinkle() }]);
+    });
+    for (let x = cx - 70; x <= cx + 70; x += 20) ln.push(["circle", { cx: f1(x), cy: f1(roadY(x) + 0.5), r: 1.5, class: "tlight", style: twinkle() }]);   // street lamps
+  }
+  tile(byId("farLand"), far); tile(byId("nearLand"), near);
+  tile(byId("lightsFar"), lf); tile(byId("lightsNear"), ln);
+}
+
+// stars (only visible at night)
+{
+  const r = rng(99), sg = byId("stars");
+  for (let i = 0; i < 60; i++) {
+    const c = el("circle", { cx: (r() * 1000).toFixed(1), cy: (8 + r() * 320).toFixed(1), r: (0.8 + r() * 1.8).toFixed(2), class: "star" }, sg);
+    c.style.animationDelay = (r() * 3).toFixed(2) + "s";
+    c.style.animationDuration = (1.6 + r() * 2.4).toFixed(2) + "s";
+  }
+}
+
+// clouds in four layers: far & small, mid (level with the horizon), low (below the plane), and a few in front
+function makeCloud(parent, s, top, under) {
+  const g = el("g", {}, parent);
+  const blobs = [[-26, 6, 20], [0, 0, 30], [44, 6, 30], [32, -18, 32], [66, -8, 28], [92, 4, 20]];
+  for (const [dx, dy, rr] of blobs) el("circle", { cx: f1(dx * s), cy: f1((dy + 7) * s), r: f1(rr * s), fill: under }, g);
+  for (const [dx, dy, rr] of blobs) el("circle", { cx: f1(dx * s), cy: f1(dy * s), r: f1(rr * s), fill: top }, g);
+  el("ellipse", { cx: f1(26 * s), cy: f1(-26 * s), rx: f1(13 * s), ry: f1(6 * s), fill: "#fff", opacity: 0.9 }, g);
+  return g;
+}
+const cloudLayers = [
+  { id: "farClouds", par: 0.03, drift: 3, top: "#f3f8ff", under: "#d0e0f6", day: 0.85, night: 0.22,
+    items: [[80, 70, 0.5], [330, 36, 0.42], [560, 128, 0.55], [860, 58, 0.48], [1120, 150, 0.4]] },
+  { id: "midClouds", par: 0.2, drift: 7, top: "#ffffff", under: "#d4e3f7", day: 0.95, night: 0.32,
+    items: [[60, 340, 0.9], [520, 368, 0.72], [900, 330, 1]] },
+  { id: "lowClouds", par: 0.55, drift: 12, top: "#ffffff", under: "#d9e6f8", day: 0.95, night: 0.38,
+    items: [[200, 446, 0.55], [700, 480, 0.5], [1050, 430, 0.62]] },
+  { id: "frontClouds", par: 1.6, drift: 20, top: "#ffffff", under: "#e1ecfa", day: 0.97, night: 0.45,
+    items: [[300, 532, 1], [1000, 528, 0.85]] },
+].map(L => {
+  const g = byId(L.id);
+  return { ...L, g, off: 0, items: L.items.map(([x, y, s]) => ({ g: makeCloud(g, s, L.top, L.under), x, y })) };
+});
+
+// a little flock of birds
+const flock = [[0, 0, 1], [28, -12, 0.85], [34, 14, 0.9], [62, 0, 0.75]].map(([dx, dy, s], i) => {
+  const e = el("path", { d: "M-11 0 Q-5 -7 0 0 Q5 -7 11 0", fill: "none", stroke: "#1b2440", "stroke-width": 2.6, "stroke-linecap": "round", "stroke-linejoin": "round" }, byId("birds"));
+  return { e, dx, dy, s, ph: i * 1.7 };
+});
+
+// whoosh lines that streak past when the plane is going fast
+const streaks = Array.from({ length: 8 }, (_, i) => {
+  const r = rng(40 + i), len = 50 + r() * 90;
+  const e = el("line", { x1: 0, y1: 0, x2: f1(len), y2: 0, stroke: "#fff", "stroke-width": 3, "stroke-linecap": "round", opacity: f1(0.5 + r() * 0.5) }, byId("speedLines"));
+  return { e, x: r() * 1400, y: f1(40 + r() * 440) };
+});
+
+/* Vehicle-specific anchor points (airplane coordinates; planePt() maps them into the scene) */
+const V = {
+  exhaust: [806, 338],     // where exhaust puffs leave the engine (under the cowling)
+  steam: [300, 462],       // Sky Whistle contrail streams from the back of the wing-tip pod
+  friend: { x: 400, paws: 176, drop: 95 },   // mouse: centre x, paw height, how far it hides below
+};
+// the plane sits a little lower/right and climbs gently (clear of the corner buttons on phones);
+// bob/bank are added every frame, so puffs, notes and sparkles follow the plane where it really is
+const PLANE = { x: 14, y: 12, pitch: -2, cx: 520, cy: 280 };
+const pose = { y: PLANE.y, deg: PLANE.pitch };
+function planePt(x, y) {
+  const a = (pose.deg * Math.PI) / 180, c = Math.cos(a), s = Math.sin(a), dx = x - PLANE.cx, dy = y - PLANE.cy;
+  return [PLANE.cx + dx * c - dy * s + PLANE.x, PLANE.cy + dx * s + dy * c + pose.y];
+}
+
+/* =====================================================================
+   Airplane painting
+   ===================================================================== */
+// soft 3-D shading laid over every coloured body part (colours still read through)
+document.querySelectorAll("#trainBody .part").forEach(p => {
+  const part = p.dataset.part;
+  if (part === "wheels" || part === "prop") return;   // round / spinning bits get their own shading
+  const c = p.cloneNode(false);
+  c.removeAttribute("data-part");
+  c.setAttribute("class", "shade");
+  p.after(c);
+});
+const partEls = {};
+document.querySelectorAll("[data-part]").forEach(e => { const k = e.dataset.part; (partEls[k] = partEls[k] || []).push(e); });
+const partBox = {};   // cached once (airplane coordinates): getBBox in the hot path forces layout
+for (const k in partEls) {   // union of all pieces, so e.g. the stripe's notes come from the cabin and the tail
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const e of partEls[k]) { const b = e.getBBox(); x0 = Math.min(x0, b.x); y0 = Math.min(y0, b.y); x1 = Math.max(x1, b.x + b.width); y1 = Math.max(y1, b.y + b.height); }
+  partBox[k] = { x: x0, y: y0, width: x1 - x0, height: y1 - y0 };
+}
+partBox.prop = { x: 822, y: 150, width: 92, height: 238 };    // the blades live in a squashed, spinning group
+partBox.smoke = { x: 786, y: 340, width: 40, height: 10 };    // exhaust puffs are a virtual part
+const partColor = {};   // part -> active colour or undefined
+const partInstr = {};
+INSTRUMENTS.forEach(i => (partInstr[i.part] = i));
+function setPartFill(part, color, fast) {
+  for (const e of partEls[part] || []) {
+    const prop = e.classList.contains("rod") ? "stroke" : "fill";
+    e.style.transition = `${prop} ${fast ? 0.04 : 0.35}s ease`;
+    e.style[prop] = color || "";
+  }
+}
+function paintPart(part, color) { partColor[part] = color; setPartFill(part, color, false); }
+const flashTimers = {};
+function flashPart(part) {
+  const ins = partInstr[part];
+  if (!partColor[part]) return;
+  setPartFill(part, ins.light, true);
+  clearTimeout(flashTimers[part]);
+  flashTimers[part] = setTimeout(() => setPartFill(part, partColor[part], false), 90);
+}
+
+/* ---------- smoke & floating notes ---------- */
+const smokeG = document.getElementById("smoke"), notesG = document.getElementById("notes");
+const puffs = [], floating = [];
+function emitPuff(x, y, r, vx, vy, color, life) {
+  let p = puffs.find(p => !p.alive);
+  if (!p) {
+    if (puffs.length < 70) { p = { e: el("circle", { class: "puff" }, smokeG) }; puffs.push(p); }
+    else p = puffs.reduce((a, b) => (b.age / b.life > a.age / a.life ? b : a));   // recycle the oldest
+  }
+  Object.assign(p, { alive: true, x, y, r, vx, vy, age: 0, life });
+  p.e.setAttribute("fill", color);
+  p.e.style.display = "";
+}
+const smokeColor = base => (nightAmt > 0.5 ? "#a9b4d8" : base);
+const SHAKER = INSTRUMENTS.find(i => i.id === "shaker");
+const whistleSteam = [];
+function emitWhistleSteam(t, dur) { if (!document.hidden) whistleSteam.push({ t, end: t + dur, acc: 0 }); }
+const noteGlyphs = ["♪", "♫", "♩", "♬"];
+const lastNoteAt = {};
+function floatNote(x, y, color, glyph, size) {
+  let n = floating.find(n => !n.alive);
+  if (!n) { if (floating.length > 40) return; n = { e: el("text", { class: "note", "text-anchor": "middle" }, notesG) }; floating.push(n); }
+  n.e.textContent = glyph;
+  n.e.setAttribute("fill", color);
+  n.e.setAttribute("font-size", size);
+  Object.assign(n, { alive: true, x, y, vx: (Math.random() - 0.5) * 30, age: 0, life: 1.4 });
+  n.e.style.display = "";
+}
+function emitNote(ins) {
+  const now = performance.now();
+  if (now - (lastNoteAt[ins.id] || 0) < 380) return;
+  lastNoteAt[ins.id] = now;
+  const bb = partBox[ins.part];
+  if (!bb) return;
+  const [x, y] = planePt(bb.x + bb.width / 2 + (Math.random() - 0.5) * bb.width * 0.5, bb.y);
+  floatNote(x, y, ins.color, noteGlyphs[(Math.random() * 4) | 0], 26 + Math.random() * 12);
+}
+
+/* ---------- beat lights ---------- */
+const beatEls = [...document.querySelectorAll("#beats i")];
+function setBeat(b) {
+  beatEls.forEach((e, k) => { e.classList.toggle("on", k === b); e.classList.toggle("first", k === 0); });
+  if (b >= 0) mouseBeat(b);
+}
+
+/* =====================================================================
+   Moon Bells -> night time,  Mouse Clap -> the mouse comes out
+   ===================================================================== */
+let nightOn = false, nightAmt = 0;
+function setNight(on) {
+  nightOn = on;
+  if (ctx) reverbOut.gain.setTargetAtTime(on ? 1.8 : 1, ctx.currentTime, 0.6);   // dreamier at night
+}
+let mouseOn = false, mouseOnAt = 0, mousePos = 0, mouseVel = 0, hop = 0, sway = 0, swaySide = 1, clapAmt = 0, blinkAt = 0, blinkEnd = 0;
+function setMouse(on) {
+  mouseOn = on;
+  if (on) mouseOnAt = performance.now();
+  if (ctx) squeak(on);
+}
+function squeak(up) {
+  const t0 = ctx.currentTime + (up ? 0.12 : 0.02);
+  const glides = up ? [[1400, 2300], [1700, 2700]] : [[2300, 1200]];
+  glides.forEach(([a, b], i) => {
+    const t = t0 + i * 0.13, g = gainNode(fxBus);
+    perc(g.gain, t, 0.01, 0.1, 0.09);
+    const o = osc("sine", a, t, t + 0.14, g); o.frequency.exponentialRampToValueAtTime(b, t + 0.08);
+  });
+}
+function mouseBeat(b) {
+  if (!mouseOn) return;
+  hop = b === 0 ? 1.4 : 1;
+  swaySide = -swaySide;
+}
+function mouseClap() {
+  clapAmt = 1;
+  // a little sparkle between the paws (the mouse group is shifted down while it springs up)
+  const [x, y] = planePt(V.friend.x, V.friend.paws - 6 + (1 - mousePos) * V.friend.drop - hop * 9);
+  floatNote(x, y, "#ffd54f", "✦", 22);
+}
+
+/* ---------- firing visual events in sync with the audio clock ---------- */
+let kickBump = 0;
+const btnTimers = new Map();
+function fire(v) {
+  if (v.beat !== undefined) { if (running) setBeat(v.beat); return; }
+  const ins = v.ins;
+  if (!ins.active) return;
+  flashPart(ins.part);
+  ins.btn.classList.add("hit");
+  clearTimeout(btnTimers.get(ins));
+  btnTimers.set(ins, setTimeout(() => ins.btn.classList.remove("hit"), 100));
+  if (!reduceMotion && ins.ring.animate && (!ins.ringAnim || ins.ringAnim.playState === "finished")) {
+    ins.ringAnim = ins.ring.animate([{ transform: "scale(1)", opacity: 0.9 }, { transform: "scale(1.2)", opacity: 0 }], { duration: 380, easing: "ease-out" });
+  }
+  if (ins.id === "drum") kickBump = 5 * v.ev.vel;   // a little air bump on each kick
+  if (ins.id === "clap") mouseClap();
+  if (ins.id === "shaker" || ins.id === "drum") {
+    // exhaust trails back and down, through the open sky between the landing gear and the wing
+    const [ex, ey] = planePt(V.exhaust[0], V.exhaust[1]);
+    emitPuff(ex, ey, 15, -55 - speed * 0.55, 32 + speed * 0.3, smokeColor(partColor.smoke ? lighten(SHAKER.color, 0.12) : "#eef3fa"), 1.7);
+  }
+  emitNote(ins);
+}
+
+/* =====================================================================
+   Little helpers: mute, full screen, keep screen awake, idle nudges
+   ===================================================================== */
+let muted = false;
+const muteBtn = document.getElementById("muteBtn");
+muteBtn.addEventListener("click", () => {
+  muted = !muted;
+  muteBtn.textContent = muted ? "🔇" : "🔊";
+  muteBtn.setAttribute("aria-label", muted ? "Unmute" : "Mute");
+  if (ctx) master.gain.setTargetAtTime(muted ? 0 : MASTER_LEVEL, ctx.currentTime, 0.05);
+});
+const fsBtn = document.getElementById("fsBtn"), docEl = document.documentElement;
+const fsReq = docEl.requestFullscreen || docEl.webkitRequestFullscreen;
+const fsOK = !!fsReq && !!(document.fullscreenEnabled || document.webkitFullscreenEnabled);
+if (!fsOK) fsBtn.hidden = true;   // e.g. iPhone Safari has no element full screen
+const inFs = () => document.fullscreenElement || document.webkitFullscreenElement;
+fsBtn.addEventListener("click", () => {
+  try {
+    const p = inFs() ? (document.exitFullscreen || document.webkitExitFullscreen).call(document) : fsReq.call(docEl);
+    Promise.resolve(p).catch(() => {});
+  } catch (e) {}
+});
+["fullscreenchange", "webkitfullscreenchange"].forEach(t => document.addEventListener(t, () =>
+  fsBtn.setAttribute("aria-label", inFs() ? "Exit full screen" : "Full screen")));
+let wl = null, wantWake = false, wlPending = false;
+async function wakeLock(on) {
+  wantWake = on;
+  if (!navigator.wakeLock) return;
+  if (!on) { if (wl) { const w = wl; wl = null; w.release().catch(() => {}); } return; }
+  if (wl || wlPending || document.hidden) return;
+  wlPending = true;
+  try {
+    const s = await navigator.wakeLock.request("screen");
+    if (!wantWake) { s.release().catch(() => {}); return; }
+    wl = s;
+    s.addEventListener("release", () => { if (wl === s) wl = null; });
+  } catch (e) {} finally { wlPending = false; }
+}
+let lastInteraction = performance.now(), nextNudge = 0, nudgeGap = 2500, nudges = 0;
+["pointerdown", "keydown"].forEach(t => document.addEventListener(t, () => {
+  lastInteraction = performance.now(); nudgeGap = 2500; nudges = 0;
+}, { capture: true, passive: true }));
+setInterval(() => {   // when nobody has played for a while, a button wiggles to invite a tap
+  const now = performance.now();
+  if (firstStart || document.hidden || INSTRUMENTS.some(i => i.active)) return;
+  if (now - lastInteraction < 12000 || now < nextNudge || nudges >= 8) return;
+  const specials = INSTRUMENTS.filter(i => i.onToggle);
+  const pool = Math.random() < 0.5 ? specials : INSTRUMENTS;
+  const ins = pool[(Math.random() * pool.length) | 0];
+  ins.btn.classList.add("nudge");
+  setTimeout(() => ins.btn.classList.remove("nudge"), 950);
+  nudges++; nextNudge = now + nudgeGap; nudgeGap = Math.min(nudgeGap * 1.5, 20000);
+}, 500);
+
+/* tapping the picture works too: an airplane part toggles its instrument, the sun/moon toggles night */
+document.getElementById("scene").addEventListener("click", e => {
+  const p = e.target.closest("[data-part]");
+  if (p && partInstr[p.dataset.part]) { toggle(partInstr[p.dataset.part]); return; }
+  if (e.target.closest("#mouse") && ctx) { squeak(true); clapAmt = 1; return; }
+  if (e.target.closest("#moon, #sun")) toggle(INSTRUMENTS.find(i => i.id === "glock"));
+});
+
+/* =====================================================================
+   Animation loop
+   ===================================================================== */
+const train = document.getElementById("trainBody");   // the airplane (group id shared with the train page)
+const $ = id => document.getElementById(id);
+const sky = { night: $("skyNight"), stars: $("stars"), sun: $("sun"), moon: $("moon"), tint: $("nightTint"), lights: $("townLights"), win: $("winGlow"), beam: $("beam") };
+const farHillsG = $("farHills"), farLandG = $("farLand"), nearLandG = $("nearLand"), lightsFarG = $("lightsFar"), lightsNearG = $("lightsNear");
+const propSpin = $("propSpin"), propBlur = $("propBlur"), hatchLid = $("hatchLid");
+const navR = $("navR"), navG = $("navG"), beacon = $("beacon");
+const balloonG = $("balloon"), birdsG = $("birds"), speedG = $("speedLines");
+const mouseG = $("mouse"), mouseDance = $("mouseDance"), mouseEyes = $("mouseEyes");
+const armL = $("armL"), armR = $("armR"), pawL = $("pawL"), pawR = $("pawR");
+let speed = 0, dist = 0, propA = 0, wheelA = 0, idlePuff = 0, balloonX = 260, flockOff = 0, last = performance.now();
+const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+// only touch the DOM when a value actually changes (cheap frames when the scene is still)
+function set(e, k, v) { const c = e._c || (e._c = {}); if (c[k] !== v) { c[k] = v; e.setAttribute(k, v); } }
+function setLine(e, x1, y1, x2, y2) { set(e, "x1", x1); set(e, "y1", y1); set(e, "x2", x2); set(e, "y2", y2); }
+const sceneEl = document.getElementById("scene");
+const smooth = x => x * x * (3 - 2 * x);
+const wrap = (x, w) => ((x % w) + w) % w;
+
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  const t = now / 1000;
+
+  // 1. visual events whose audio time has arrived
+  if (ctx) {
+    // compare against the time the sound is actually heard (matters on Bluetooth speakers)
+    const ct = ctx.currentTime - (ctx.outputLatency || ctx.baseLatency || 0);
+    const due = [];
+    visualQ = visualQ.filter(v => {
+      if (v.t > ct) return true;
+      if (ct - v.t < 0.15) due.push(v);   // stale events are dropped, not replayed
+      return false;
+    });
+    due.sort((a, b) => a.t - b.t).forEach(fire);
+    for (let k = whistleSteam.length - 1; k >= 0; k--) {
+      const w = whistleSteam[k];
+      if (ct > w.end || !WHISTLE.active) { whistleSteam.splice(k, 1); continue; }
+      if (ct >= w.t) {
+        w.acc += dt * 30;   // ~30 puffs per second, whatever the display refresh rate
+        while (w.acc >= 1) { w.acc--; const [sx, sy] = planePt(V.steam[0], V.steam[1] + (Math.random() - 0.5) * 4); emitPuff(sx, sy, 7, -170 - speed * 0.6, (Math.random() - 0.5) * 14, "#ffffff", 0.9); }
+      }
+    }
+  }
+
+  // 2. flying speed follows how many instruments are playing
+  const active = INSTRUMENTS.filter(i => i.active).length;
+  const playing = active && ctx && ctx.state === "running";
+  const target = playing ? (60 + active * 14) * (bpm * BEAT / 432) : 0;
+  speed += (target - speed) * Math.min(1, dt * (target > speed ? 0.9 : 0.6));
+  if (speed < 0.5 && !active) speed = 0;
+  const v = reduceMotion ? speed * 0.3 : speed;
+  dist += v * dt;
+  propA += dt * (reduceMotion ? 0.5 + v / 40 : 1.5 + v / 15);   // the engine idles slowly, then revs up
+  wheelA += (v * dt) / 40;
+
+  // 3. day / night
+  const nightTarget = nightOn ? 1 : 0;
+  nightAmt += (nightTarget - nightAmt) * Math.min(1, dt * 0.9);
+  if (Math.abs(nightTarget - nightAmt) < 0.001) nightAmt = nightTarget;
+  const n = smooth(Math.min(1, Math.max(0, nightAmt)));
+  sceneEl.classList.toggle("night", n > 0.01);   // stars/town lights only animate at night
+  const n3 = n.toFixed(3);
+  set(sky.night, "opacity", n3);
+  set(sky.tint, "opacity", n3);
+  set(sky.stars, "opacity", Math.max(0, (n - 0.35) / 0.65).toFixed(3));
+  set(sky.lights, "opacity", Math.max(0, (n - 0.4) / 0.6).toFixed(3));
+  set(sky.win, "opacity", n3);
+  set(sky.beam, "opacity", (n * 0.95).toFixed(3));
+  set(sky.sun, "transform", `translate(640 ${(72 + n * 400).toFixed(1)})`);
+  set(sky.moon, "transform", `translate(612 ${(470 - n * 406).toFixed(1)})`);
+  for (const L of cloudLayers) set(L.g, "opacity", (L.day + (L.night - L.day) * n).toFixed(3));
+  set(balloonG, "opacity", (1 - n * 0.55).toFixed(3));
+  set(birdsG, "opacity", (1 - n).toFixed(3));
+  // navigation lights: red & green blink on the wing tips, the tail beacon double-flashes
+  const blinkR = reduceMotion ? 1 : (now % 1000 < 550 ? 1 : 0.2);
+  const blinkG = reduceMotion ? 1 : ((now + 500) % 1000 < 550 ? 1 : 0.2);
+  const bp = now % 1500, flash = reduceMotion ? 0.8 : (bp < 110 || (bp > 220 && bp < 330) ? 1 : 0.1);
+  set(navR, "opacity", (n * blinkR).toFixed(2));
+  set(navG, "opacity", (n * blinkG).toFixed(2));
+  set(beacon, "opacity", (n * flash).toFixed(2));
+
+  // 4. scenery parallax: the land far below drifts by slowly, nearer clouds whizz past
+  const tr = k => `translate(${(-(dist * k) % 1000).toFixed(2)} 0)`;
+  set(farHillsG, "transform", tr(0.025));
+  set(farLandG, "transform", tr(0.05)); set(lightsFarG, "transform", tr(0.05));
+  set(nearLandG, "transform", tr(0.12)); set(lightsNearG, "transform", tr(0.12));
+  for (const L of cloudLayers) {
+    L.off += dt * L.drift + v * dt * L.par;
+    for (const c of L.items) set(c.g, "transform", `translate(${(wrap(c.x - L.off, 1300) - 150).toFixed(1)} ${c.y})`);
+  }
+  balloonX -= dt * (4 + v * 0.03);
+  set(balloonG, "transform", `translate(${(wrap(balloonX, 1400) - 200).toFixed(1)} ${(150 + Math.sin(t * 0.5) * 6).toFixed(1)})`);
+  if (n < 0.99) {
+    flockOff += dt * (22 + v * 0.35);
+    const fx = wrap(900 - flockOff, 1500) - 250, fy = 128 + Math.sin(t * 0.7) * 8;
+    for (const b of flock) {
+      const sy = 0.2 + 0.8 * Math.cos(t * (reduceMotion ? 3 : 8) + b.ph);
+      set(b.e, "transform", `translate(${(fx + b.dx).toFixed(1)} ${(fy + b.dy - sy * 2).toFixed(1)}) scale(${b.s} ${(b.s * sy).toFixed(2)})`);
+    }
+  }
+  const whoosh = reduceMotion ? 0 : Math.min(0.5, Math.max(0, (speed - 100) / 240)) * (1 - n * 0.6);
+  set(speedG, "opacity", whoosh.toFixed(3));
+  if (whoosh > 0) for (const s of streaks) set(s.e, "transform", `translate(${(wrap(s.x - dist * 2.4, 1400) - 200).toFixed(1)} ${s.y})`);
+
+  // 5. propeller and wheels
+  set(propSpin, "transform", `scale(0.42 1) rotate(${((propA * 180) / Math.PI % 360).toFixed(1)})`);
+  set(propBlur, "opacity", (0.1 + Math.min(0.4, v / 600)).toFixed(3));
+  const wdeg = ((wheelA * 180) / Math.PI % 360).toFixed(1);
+  for (const w of wheels) set(w.spin, "transform", `rotate(${wdeg} ${w.cx} ${w.cy})`);
+
+  // plane floats, bobs and banks gently (livelier when fast) + kick-drum bump
+  kickBump *= Math.pow(0.0005, dt);
+  const live = Math.min(1, speed / 200), amp = reduceMotion ? 0.3 : 1;
+  const bob = (Math.sin(t * 1.3) * 4 + Math.sin(t * 3.1) * 1.5 * live) * amp + kickBump;
+  const bank = (Math.sin(t * 0.6) * 1.3 + Math.sin(t * 1.7) * 0.6 * live) * amp + kickBump * 0.35;
+  pose.y = PLANE.y + bob; pose.deg = PLANE.pitch + bank;
+  set(train, "transform", `translate(${PLANE.x} ${pose.y.toFixed(2)}) rotate(${pose.deg.toFixed(2)} ${PLANE.cx} ${PLANE.cy})`);
+
+  // 6. the mouse: springs up out of the roof hatch, bops to the beat, claps on the claps
+  mouseVel += ((mouseOn ? 1 : 0) - mousePos) * 130 * dt - mouseVel * 11 * dt;
+  mousePos += mouseVel * dt;
+  set(hatchLid, "transform", `rotate(${(-Math.max(0, Math.min(1.15, mousePos * 1.6)) * 100).toFixed(1)} 362 196)`);
+  if (mousePos > 0.002 || mouseOn) {
+    mouseG.style.display = "";
+    hop *= Math.pow(0.002, dt);
+    clapAmt *= Math.pow(0.0008, dt);
+    const greet = mouseOn && now - mouseOnAt < 1300;   // waves hello right after popping up
+    const idle = !running || ctx.state !== "running";
+    sway += ((idle || greet ? Math.sin(now / 500) * 4 : swaySide * 6) - sway) * Math.min(1, dt * 10);
+    mouseG.setAttribute("transform", `translate(0 ${((1 - mousePos) * V.friend.drop).toFixed(1)})`);
+    mouseDance.setAttribute("transform", `translate(0 ${(-hop * 9).toFixed(1)}) rotate(${sway.toFixed(1)} 215 250)`);
+    // paws: apart (resting) -> together (clap); when idle the right paw waves hello
+    const c = smooth(Math.min(1, clapAmt));
+    let lx = 182 + 29 * c, ly = 204 - 2 * c, rx = 248 - 29 * c, ry = 204 - 2 * c;
+    if (mouseOn && (greet || idle) && clapAmt < 0.05) { rx = 250 + Math.sin(now / 110) * 6; ry = 186 + Math.cos(now / 110) * 3; }
+    setLine(armL, 198, 214, lx, ly); setLine(armR, 232, 214, rx, ry);
+    pawL.setAttribute("cx", lx.toFixed(1)); pawL.setAttribute("cy", ly.toFixed(1));
+    pawR.setAttribute("cx", rx.toFixed(1)); pawR.setAttribute("cy", ry.toFixed(1));
+    if (now > blinkAt) { blinkEnd = now + 130; blinkAt = now + 2500 + Math.random() * 2500; }
+    mouseEyes.setAttribute("transform", now < blinkEnd ? "translate(0 185) scale(1 0.15) translate(0 -185)" : "");
+  } else {
+    mouseG.style.display = "none";
+  }
+
+  // 7. engine exhaust puffs, more when flying fast
+  idlePuff -= dt;
+  if (idlePuff <= 0) {
+    idlePuff = speed > 1 ? Math.max(0.1, 26 / speed) : 0.9;
+    const col = smokeColor(partColor.smoke ? lighten(SHAKER.color, 0.2) : "#e9eef7");
+    const [ex, ey] = planePt(V.exhaust[0] + (Math.random() - 0.5) * 6, V.exhaust[1]);
+    emitPuff(ex, ey, 11 + Math.random() * 6, -40 - speed * 0.55, 18 + speed * 0.3 + Math.random() * 14, col, speed > 1 ? 1.7 : 2);
+  }
+  for (const p of puffs) {
+    if (!p.alive) continue;
+    p.age += dt;
+    if (p.age >= p.life) { p.alive = false; p.e.style.display = "none"; continue; }
+    const k = p.age / p.life;
+    p.x += p.vx * dt; p.y += p.vy * dt; p.vy *= 1 - dt * 0.6;
+    p.e.setAttribute("cx", p.x.toFixed(1)); p.e.setAttribute("cy", p.y.toFixed(1));
+    p.e.setAttribute("r", (p.r * (1 + k * 2.2)).toFixed(1));
+    p.e.setAttribute("fill-opacity", (0.9 * (1 - k)).toFixed(2));
+    p.e.setAttribute("stroke-opacity", (0.6 * (1 - k) * (1 - k)).toFixed(2));
+  }
+  for (const f of floating) {
+    if (!f.alive) continue;
+    f.age += dt;
+    if (f.age >= f.life) { f.alive = false; f.e.style.display = "none"; continue; }
+    const k = f.age / f.life;
+    f.x += f.vx * dt; f.y -= 70 * dt;
+    f.e.setAttribute("x", f.x.toFixed(1)); f.e.setAttribute("y", f.y.toFixed(1));
+    f.e.setAttribute("opacity", (1 - k * k).toFixed(2));
+  }
+
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
